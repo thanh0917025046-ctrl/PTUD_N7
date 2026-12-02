@@ -28,6 +28,12 @@ $routes = [
         'roles' => ['ADMIN','THUKHO'],
         'icon' => '▣'
     ],
+    'baocaonhap' => [
+        'title' => 'Báo Cáo Danh Sách Nhập Kho',
+        'file' => 'baoCaoNhap.php',
+        'roles' => ['ADMIN','THUKHO','KETOAN'],
+        'icon' => '▤'
+    ],
     'donban' => [
         'title' => 'Thêm Đơn Bán Hàng',
         'file' => 'donBan.php',
@@ -78,6 +84,17 @@ if (!isset($routes[$page])) {
 
 $route = $routes[$page];
 $authorized = in_array($_SESSION['role_code'], $route['roles'], true);
+
+if (in_array($page, ['phieunhap','baocaonhap'], true) && $authorized && ($_GET['export'] ?? '') === 'csv') {
+    require_once __DIR__ . '/Model/mPhieuNhap.php';
+    $receipts = (new clsMPhieuNhap())->timKiemPhieuNhap($_GET);
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="bao-cao-nhap-kho.csv"');
+    $out = fopen('php://output', 'w'); fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, ['Mã phiếu','Số đơn nhập','Ngày lập','Nhà cung cấp','Mã kho','Trạng thái','Mã hàng','Tên hàng','Số lượng','Giá nhập','Thành tiền']);
+    foreach ($receipts as $receipt) foreach ($receipt['chiTiet'] as $detail) fputcsv($out, [$receipt['MaPhieuNhap'],$receipt['SoDonNhap'],$receipt['NgayLap'],$receipt['TenNCC'],$receipt['MaKho'],$receipt['TrangThai'],$detail['MaHang'],$detail['TenHang'],$detail['SoLuongNhap'],$detail['GiaNhap'],$detail['ThanhTien']]);
+    fclose($out); exit;
+}
 
 ob_start();
 

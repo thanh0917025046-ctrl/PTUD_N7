@@ -10,6 +10,15 @@ class clsCPhieuNhap {
     function taoMaPhieuPreview() {
         return (new clsMPhieuNhap())->nextCode();
     }
+    function timKiemPhieuNhap($filters) { return (new clsMPhieuNhap())->timKiemPhieuNhap($filters); }
+    function layDanhSachThangNhap() { return (new clsMPhieuNhap())->getThangPhieuNhap(); }
+    function layDanhSachSoDonNhapDaLap() { return (new clsMPhieuNhap())->getDanhSachSoDonNhapDaLap(); }
+    function huyPhieuNhap($code) { return (new clsMPhieuNhap())->huyPhieuNhap(trim($code)); }
+    function suaPhieuNhap($data) {
+        $rows=[]; foreach(($data['MaHang']??[]) as $i=>$maHang) $rows[]=['MaHang'=>$maHang,'SoLuongNhap'=>$data['SoLuongNhap'][$i]??0,'GiaNhap'=>$data['GiaNhap'][$i]??0,'MaKho'=>$data['MaKho'][$i]??'','SlProm'=>$data['SlProm'][$i]??0,'AmtProm'=>$data['AmtProm'][$i]??0,'TaxAmt'=>$data['TaxAmt'][$i]??0];
+        $header=['DiscAmt'=>(float)($data['DiscAmt']??0),'PromAmt'=>(float)($data['PromAmt']??0),'ComAmt'=>(float)($data['ComAmt']??0),'TaxAmt'=>(float)($data['TaxAmt']??0)];
+        return (new clsMPhieuNhap())->suaPhieuNhap(trim($data['MaPhieuNhap']??''),$header,$rows);
+    }
     function luuPhieuNhap($data, $maThuKho) {
         $soDonNhap = trim($data['SoDonNhap'] ?? '');
         if ($soDonNhap === '') {

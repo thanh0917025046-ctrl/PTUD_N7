@@ -2,6 +2,13 @@
 include_once __DIR__ . '/../Controller/cPhieuNhap.php';
 $c = new clsCPhieuNhap();
 $error = '';
+$hasReceiptSearch = isset($_GET['tim_kiem']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['uc_action'] ?? '', ['cancel_phieu_nhap','edit_phieu_nhap'], true)) {
+    $code = trim($_POST['MaPhieuNhap'] ?? '');
+    $res = ($_POST['uc_action'] === 'cancel_phieu_nhap') ? $c->huyPhieuNhap($code) : $c->suaPhieuNhap($_POST);
+    setFlash($res['ok'] ? 'success' : 'error', $res['message']);
+    header('Location: index.php?page=phieunhap&tim_kiem=1&MaPhieuNhap=' . rawurlencode($code)); exit;
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['uc_action'] ?? '') === 'save_phieu_nhap') {
     $res = $c->luuPhieuNhap($_POST, (int)($_SESSION['user_id'] ?? 0));
     if ($res['ok']) {
@@ -12,7 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['uc_action'] ?? '') === 'sa
     $error = $res['message'];
 }
 $orders = $c->layDuLieuDonNhapChoNhan();
-$allReceipts = $c->layDanhSachPhieuNhap();
+$receiptOrderNumbers = $c->layDanhSachSoDonNhapDaLap();
+$allReceipts = $hasReceiptSearch ? $c->timKiemPhieuNhap($_GET) : [];
 $preview = $c->taoMaPhieuPreview();
 $recentReceipts = $allReceipts;
 usort($recentReceipts, function ($a, $b) {
@@ -40,8 +48,8 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
 <?php endif; ?>
 <div class="phieu-nhap-page">
 <div class="pn-tabs">
-    <button type="button" class="pn-tab active" onclick="switchPnTab('lap',this)">+ Lập phiếu nhập</button>
-    <button type="button" class="pn-tab" onclick="switchPnTab('danhsach',this)">☷ Danh sách phiếu nhập</button>
+    <button type="button" class="pn-tab <?= $hasReceiptSearch ? '' : 'active' ?>" onclick="switchPnTab('lap',this)">+ Lập phiếu nhập</button>
+    <button type="button" class="pn-tab <?= $hasReceiptSearch ? 'active' : '' ?>" onclick="switchPnTab('danhsach',this)">☷ Danh sách phiếu nhập</button>
 </div>
 <style>
 .pn-tabs{display:flex;gap:10px;margin-bottom:20px;border-bottom:1px solid #e2e8f0}
@@ -49,8 +57,15 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
 .pn-tab:hover{background:#e2e8f0}
 .pn-tab.active{background:#2563eb;color:#fff}
 .pn-tab-content{width:100%}
+.receipt-search-bar{display:grid;grid-template-columns:minmax(210px,1.3fr) minmax(170px,1fr) minmax(145px,.8fr) minmax(145px,.8fr) auto auto;gap:12px;align-items:end;margin-bottom:16px}
+.receipt-search-bar .field{min-width:0}
+.receipt-order-summary{display:grid;grid-template-columns:.8fr 1.2fr 1.2fr;gap:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 16px;margin:8px 0 16px}
+.receipt-order-summary>div{display:flex;flex-direction:column;gap:5px;min-width:0}.receipt-order-summary small{font-size:10px;text-transform:uppercase;color:#64748b;font-weight:800}.receipt-order-summary strong{font-size:13px;color:#1e3a8a;overflow-wrap:anywhere}
+@media(max-width:1100px){.receipt-search-bar{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.receipt-search-bar{grid-template-columns:1fr 1fr}.receipt-order-summary{grid-template-columns:1fr}}
+@media(max-width:520px){.receipt-search-bar{grid-template-columns:1fr}.receipt-search-button{width:100%}}
 </style>
-<div id="pn-tab-lap" class="pn-tab-content">
+<div id="pn-tab-lap" class="pn-tab-content" style="<?= $hasReceiptSearch ? 'display:none' : '' ?>">
 <form method="post" id="frmPhieuNhap">
 <input type="hidden" name="uc_action" value="save_phieu_nhap">
 <input type="hidden" name="LoaiDon" id="pnLoaiDonHidden">
@@ -164,7 +179,7 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
 </div>
 </form>
 </div>
-<div id="pn-tab-danhsach" class="pn-tab-content" style="display:none">
+<div id="pn-tab-danhsach" class="pn-tab-content" style="<?= $hasReceiptSearch ? '' : 'display:none' ?>">
 <div class="card">
     <div class="section-head">
         <div>
@@ -172,6 +187,19 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
             <p>Các phiếu nhập kho đã lập.</p>
         </div>
     </div>
+    <form method="get" class="receipt-search-bar" id="receiptSearchForm">
+        <input type="hidden" name="page" value="phieunhap"><input type="hidden" name="tim_kiem" value="1">
+        <div class="field receipt-code-search"><label for="receiptCodeSearch">T&#236;m theo m&#227; phi&#7871;u</label><input id="receiptCodeSearch" name="MaPhieuNhap" value="<?= e($_GET['MaPhieuNhap'] ?? '') ?>" placeholder="Nh&#7853;p m&#227; phi&#7871;u nh&#7853;p" oninput="document.getElementById('pnOrderChoice').value=''"></div>
+        <div class="field receipt-order-select"><label for="pnOrderChoice">Ch&#7885;n s&#7889; &#273;&#417;n nh&#7853;p</label><select id="pnOrderChoice" name="SoDonNhap" onchange="document.getElementById('receiptCodeSearch').value='';this.form.requestSubmit()"><option value="">T&#7845;t c&#7843; s&#7889; &#273;&#417;n</option><?php foreach ($receiptOrderNumbers as $orderNumber): ?><option value="<?= e($orderNumber) ?>" <?= ($_GET['SoDonNhap'] ?? '') === $orderNumber ? 'selected' : '' ?>><?= e($orderNumber) ?></option><?php endforeach; ?></select></div>
+        <div class="field"><label for="pnFromDate">T&#7915; ng&#224;y</label><input id="pnFromDate" type="date" name="TuNgay" value="<?= e($_GET['TuNgay'] ?? '') ?>"></div>
+        <div class="field"><label for="pnToDate">&#272;&#7871;n ng&#224;y</label><input id="pnToDate" type="date" name="DenNgay" value="<?= e($_GET['DenNgay'] ?? '') ?>"></div>
+        <button class="btn btn-primary receipt-search-button">T&#236;m ki&#7871;m</button><a class="btn btn-light" href="index.php?page=phieunhap">X&#243;a l&#7885;c</a>
+    </form>
+    <?php if ($hasReceiptSearch && !empty($_GET['SoDonNhap'])): ?>
+    <?php $supplierNames = array_values(array_unique(array_column($recentReceipts, 'TenNCC'))); $receiptCodes = array_column($recentReceipts, 'MaPhieuNhap'); ?>
+    <div class="receipt-order-summary"><div><small>S&#7889; &#273;&#417;n nh&#7853;p</small><strong><?= e($_GET['SoDonNhap']) ?></strong></div><div><small>M&#227; phi&#7871;u nh&#7853;p</small><strong><?= $receiptCodes ? e(implode(', ', $receiptCodes)) : 'Kh&#244;ng c&#243; phi&#7871;u ph&#249; h&#7907;p' ?></strong></div><div><small>Nh&#224; cung c&#7845;p</small><strong><?= $supplierNames ? e(implode(', ', $supplierNames)) : 'Ch&#432;a c&#243; th&#244;ng tin' ?></strong></div></div>
+    <?php endif; ?>
+    <?php if ($hasReceiptSearch): ?><div class="actions" style="margin-bottom:12px"><a class="btn btn-light" href="index.php?page=phieunhap&amp;export=csv&amp;<?= e(http_build_query($_GET)) ?>">Xuất báo cáo CSV</a></div><?php endif; ?>
     <div class="table-wrap">
         <table>
             <thead>
@@ -187,7 +215,9 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
                 </tr>
             </thead>
             <tbody>
-                <?php if (!$recentReceipts): ?>
+                <?php if (!$hasReceiptSearch): ?>
+                <tr><td colspan="8" class="empty-state">Nhập điều kiện tìm kiếm rồi bấm “Tìm kiếm” để xem danh sách phiếu.</td></tr>
+                <?php elseif (!$recentReceipts): ?>
                 <tr>
                     <td colspan="8" class="empty-state">Chưa có phiếu nhập kho.</td>
                 </tr>
@@ -203,6 +233,10 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
                     <td><span class="badge badge-green"><?= e($p['TrangThai'] ?? '') ?></span></td>
                     <td>
                         <button type="button" class="btn btn-light btn-sm" onclick="openPrint('<?= e($p['MaPhieuNhap']) ?>')">In</button>
+                        <?php if (($p['TrangThai'] ?? '') === 'Đã duyệt'): ?>
+                        <button type="button" class="btn btn-light btn-sm" onclick="openEdit('<?= e($p['MaPhieuNhap']) ?>')">Sửa</button>
+                        <form method="post" style="display:inline" onsubmit="return confirm('Hủy phiếu nhập và trừ tồn kho tương ứng?')"><input type="hidden" name="uc_action" value="cancel_phieu_nhap"><input type="hidden" name="MaPhieuNhap" value="<?= e($p['MaPhieuNhap']) ?>"><button class="btn btn-danger btn-sm">Hủy</button></form>
+                        <?php endif; ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>
@@ -213,6 +247,7 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
 </div>
 </div>
 </div>
+<div class="modal-backdrop" id="pnEditModal"><div class="modal modal-wide"><form method="post" id="pnEditForm" onsubmit="return validateEditReceipt()"><input type="hidden" name="uc_action" value="edit_phieu_nhap"><input type="hidden" name="MaPhieuNhap" id="editCode"><div class="card"><div class="section-head"><div><h2>S&#7917;a phi&#7871;u nh&#7853;p <span id="editTitle"></span></h2><p>Ch&#7881; c&#243; th&#7875; s&#7917;a khi h&#224;ng c&#7911;a phi&#7871;u ch&#432;a xu&#7845;t b&#225;n.</p></div><button type="button" class="btn btn-light" onclick="closeEdit()">&#272;&#243;ng</button></div><div class="form-grid edit-finance"><div class="field"><label>Chi&#7871;t kh&#7845;u</label><input type="number" min="0" step="0.01" name="DiscAmt" id="editDiscAmt"></div><div class="field"><label>Khuy&#7871;n m&#227;i</label><input type="number" min="0" step="0.01" name="PromAmt" id="editPromAmt"></div><div class="field"><label>Hoa h&#7891;ng</label><input type="number" min="0" step="0.01" name="ComAmt" id="editComAmt"></div><div class="field"><label>Thu&#7871;</label><input type="number" min="0" step="0.01" name="TaxAmt" id="editTaxAmt"></div></div><div id="editRows"></div><div class="actions"><button type="button" class="btn btn-light" onclick="closeEdit()">H&#7911;y</button><button class="btn btn-primary">L&#432;u thay &#273;&#7893;i</button></div></div></form></div></div>
 <div class="modal-backdrop" id="pnPrintModal">
     <div class="modal modal-wide">
         <div class="print-preview" id="pnPrintContent">
@@ -323,7 +358,9 @@ function renderRows() {
     rows.forEach((row, index) => {
         const product = getProduct(row.MaHang);
         const conLai = Math.floor(Number(product?.ConLai || 0));
-        const options = order.chiTiet.map(x =>
+        const options = order.chiTiet.filter(x =>
+            x.MaHang === row.MaHang || !rows.some((other, otherIndex) => otherIndex !== index && other.MaHang === x.MaHang)
+        ).map(x =>
             `<option value="${x.MaHang}" ${x.MaHang === row.MaHang ? 'selected' : ''}>${x.MaHang} - ${x.TenHang}</option>`
         ).join('');
         const thanhTien = Number(row.SoLuongNhap || 0) * Number(row.GiaNhap || 0);
@@ -506,6 +543,24 @@ function openPrint(maPhieu) {
 function closePrint() {
     document.getElementById('pnPrintModal').classList.remove('show');
 }
+function openEdit(code) {
+    const p=RECEIPTS.find(x=>x.MaPhieuNhap===code); if(!p)return;
+    document.getElementById('editCode').value=code;
+    document.getElementById('editTitle').textContent=code;
+    document.getElementById('editDiscAmt').value=Number(p.DiscAmt||0);
+    document.getElementById('editPromAmt').value=Number(p.PromAmt||0);
+    document.getElementById('editComAmt').value=Number(p.ComAmt||0);
+    document.getElementById('editTaxAmt').value=Number(p.TaxAmt||0);
+    const details=p.chiTiet||[];
+    document.getElementById('editRows').innerHTML='<div class="table-wrap"><table><thead><tr><th>M&#227; h&#224;ng</th><th>S&#7889; l&#432;&#7907;ng</th><th>Gi&#225; nh&#7853;p</th><th>Kho</th><th>SL KM</th><th>Ti&#7873;n KM</th><th>Thu&#7871;</th><th></th></tr></thead><tbody>'+details.map(ct=>`<tr><td><strong>${escapeHtml(ct.MaHang)}</strong><input type="hidden" name="MaHang[]" value="${escapeHtml(ct.MaHang)}"></td><td><input type="number" min="0.01" step="0.01" name="SoLuongNhap[]" value="${Number(ct.SoLuongNhap||0)}" required></td><td><input type="number" min="0.01" step="0.01" name="GiaNhap[]" value="${Number(ct.GiaNhap||0)}" required></td><td>${escapeHtml(ct.MaKho)}<input type="hidden" name="MaKho[]" value="${escapeHtml(ct.MaKho)}"></td><td><input type="number" min="0" step="1" name="SlProm[]" value="${Number(ct.SlProm||0)}"></td><td><input type="number" min="0" step="0.01" name="AmtProm[]" value="${Number(ct.AmtProm||0)}"></td><td><input type="number" min="0" step="0.01" name="TaxAmt[]" value="${Number(ct.TaxAmt||0)}"></td><td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest(\'tr\').remove()">X&#243;a</button></td></tr>`).join('')+'</tbody></table></div>';
+    document.getElementById('pnEditModal').classList.add('show');
+}
+function closeEdit(){document.getElementById('pnEditModal').classList.remove('show');}
+function validateEditReceipt(){
+    const form=document.getElementById('pnEditForm');
+    if(!form.querySelector('input[name="MaHang[]"]')){alert('Keep at least one product line in the receipt.');return false;}
+    return confirm('Save these receipt changes?');
+}
 function validateForm(event) {
     for (const type of ['Disc', 'Tax']) {
         const percent = Number(document.getElementById(`pn${type}Percent`).value);
@@ -550,5 +605,16 @@ function validateForm(event) {
 document.getElementById('pnOrder')?.addEventListener('change', loadOrder);
 document.getElementById('pnAdd')?.addEventListener('click', addRow);
 document.getElementById('frmPhieuNhap')?.addEventListener('submit', validateForm);
+const pnFromDate = document.getElementById('pnFromDate');
+const pnToDate = document.getElementById('pnToDate');
+function syncPnDateBounds() {
+    if (pnFromDate && pnToDate) {
+        pnToDate.min = pnFromDate.value || '';
+        pnFromDate.max = pnToDate.value || '';
+    }
+}
+pnFromDate?.addEventListener('change', syncPnDateBounds);
+pnToDate?.addEventListener('change', syncPnDateBounds);
+syncPnDateBounds();
 loadOrder();
 </script>

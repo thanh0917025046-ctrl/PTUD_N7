@@ -4,6 +4,8 @@ include_once __DIR__ . '/../Model/mDonBan.php';
 class clsCDonBan {
     function layKhachHang() { return (new clsMDonBan())->getKhachHang(); }
     function layHangHoa() { return (new clsMDonBan())->getHangHoa(); }
+    function layKhoBanHang() { return (new clsMDonBan())->getKhoBanHang(); }
+    function layLoHangBan($maKho = '') { return (new clsMDonBan())->getLoHangBan($maKho); }
     function layDonGanDay() { return (new clsMDonBan())->getDonGanDay(); }
     function taoMaDonPreview() { return (new clsMDonBan())->nextCode(); }
 
@@ -32,6 +34,7 @@ class clsCDonBan {
             'SoDonHang' => trim($data['SoDonHang'] ?? ''),
             'MaKH' => $maKH,
             'MaNhanVien' => $maNhanVien,
+            'MaKho' => trim($data['MaKho'] ?? ''),
         ], $rows);
     }
 }
