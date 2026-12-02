@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['uc_action'] ?? '') === 'sa
 }
 $orders = $c->layDuLieuDonNhapChoNhan();
 $receiptOrderNumbers = $c->layDanhSachSoDonNhapDaLap();
-$allReceipts = $hasReceiptSearch ? $c->timKiemPhieuNhap($_GET) : [];
+$allReceipts = $c->timKiemPhieuNhap($hasReceiptSearch ? $_GET : []);
 $preview = $c->taoMaPhieuPreview();
 $recentReceipts = $allReceipts;
 usort($recentReceipts, function ($a, $b) {
@@ -199,7 +199,7 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
     <?php $supplierNames = array_values(array_unique(array_column($recentReceipts, 'TenNCC'))); $receiptCodes = array_column($recentReceipts, 'MaPhieuNhap'); ?>
     <div class="receipt-order-summary"><div><small>S&#7889; &#273;&#417;n nh&#7853;p</small><strong><?= e($_GET['SoDonNhap']) ?></strong></div><div><small>M&#227; phi&#7871;u nh&#7853;p</small><strong><?= $receiptCodes ? e(implode(', ', $receiptCodes)) : 'Kh&#244;ng c&#243; phi&#7871;u ph&#249; h&#7907;p' ?></strong></div><div><small>Nh&#224; cung c&#7845;p</small><strong><?= $supplierNames ? e(implode(', ', $supplierNames)) : 'Ch&#432;a c&#243; th&#244;ng tin' ?></strong></div></div>
     <?php endif; ?>
-    <?php if ($hasReceiptSearch): ?><div class="actions" style="margin-bottom:12px"><a class="btn btn-light" href="index.php?page=phieunhap&amp;export=csv&amp;<?= e(http_build_query($_GET)) ?>">Xuất báo cáo CSV</a></div><?php endif; ?>
+    <div class="actions" style="margin-bottom:12px"><a class="btn btn-light" href="index.php?page=phieunhap&amp;export=csv&amp;<?= e(http_build_query($_GET)) ?>">Xuất báo cáo CSV</a><span class="text-muted" style="align-self:center"><?= count($recentReceipts) ?> phiếu</span></div>
     <div class="table-wrap">
         <table>
             <thead>
@@ -215,9 +215,7 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
                 </tr>
             </thead>
             <tbody>
-                <?php if (!$hasReceiptSearch): ?>
-                <tr><td colspan="8" class="empty-state">Nhập điều kiện tìm kiếm rồi bấm “Tìm kiếm” để xem danh sách phiếu.</td></tr>
-                <?php elseif (!$recentReceipts): ?>
+                <?php if (!$recentReceipts): ?>
                 <tr>
                     <td colspan="8" class="empty-state">Chưa có phiếu nhập kho.</td>
                 </tr>
@@ -252,36 +250,46 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
     <div class="modal modal-wide">
         <div class="print-preview" id="pnPrintContent">
             <div class="print-header">
-                <div><b>THÀNH SHOP</b><br>Hệ thống Quản lý Kho</div>
-                <div><svg id="pnBarcode"></svg></div>
-                <div><b>Phiếu nhập kho</b></div>
+                <div class="print-brand"><b>THÀNH<span>SHOP</span></b><small>HỆ THỐNG QUẢN LÝ KHO</small></div>
+                <div class="print-barcode-wrap"><svg id="pnBarcode"></svg></div>
+                <div class="print-doc-meta"><b>PHIẾU NHẬP KHO</b><small>Mã phiếu: <span id="printMetaCode"></span></small><small id="printStatus"></small></div>
             </div>
             <div class="print-title">PHIẾU NHẬP KHO</div>
+            <div class="print-subtitle">Biên nhận hàng hóa nhập kho</div>
             <div class="print-info-grid">
-                <div><b>Mã phiếu:</b> <span id="printMaPhieu"></span></div>
-                <div><b>Đơn hàng:</b> <span id="printDonHang"></span></div>
-                <div><b>Loại đơn:</b> <span id="printLoaiDon"></span></div>
-                <div><b>Ngày lập:</b> <span id="printNgayLap"></span></div>
-                <div><b>Nhà cung cấp:</b> <span id="printNcc"></span></div>
-                <div><b>Kho:</b> <span id="printKho"></span></div>
+                <div><b>Mã phiếu nhập</b><span id="printMaPhieu"></span></div>
+                <div><b>Số đơn hàng</b><span id="printDonHang"></span></div>
+                <div><b>Nhà cung cấp</b><span id="printNcc"></span></div>
+                <div><b>Ngày lập</b><span id="printNgayLap"></span></div>
+                <div><b>Kho nhận</b><span id="printKho"></span></div>
+                <div><b>Loại đơn</b><span id="printLoaiDon"></span></div>
             </div>
             <table class="print-table">
                 <thead>
                     <tr>
                         <th>STT</th>
                         <th>Mã hàng</th>
-                        <th>Tên hàng</th>
+                        <th>Tên hàng hóa</th>
                         <th>SL nhập</th>
                         <th>SL tặng</th>
-                        <th>Giá nhập</th>
+                        <th>Đơn giá</th>
                         <th>Thành tiền</th>
                     </tr>
                 </thead>
                 <tbody id="printDetailBody"></tbody>
             </table>
-            <div class="print-footer-sum">
-                <div>Tổng thanh toán: <strong id="printTotal"></strong></div>
+            <div class="print-bottom">
+                <div class="print-note"><b>Ghi chú</b><span>Hàng hóa đã được kiểm nhận và nhập vào kho ghi trên phiếu.</span></div>
+                <div class="print-totals">
+                    <div><span>Tiền hàng</span><b id="printGoods"></b></div>
+                    <div><span>Chiết khấu</span><b id="printDiscount"></b></div>
+                    <div><span>Khuyến mãi</span><b id="printPromotion"></b></div>
+                    <div><span>Hoa hồng</span><b id="printCommission"></b></div>
+                    <div><span>Thuế</span><b id="printTax"></b></div>
+                    <div class="print-grand-total"><span>TỔNG THANH TOÁN</span><b id="printTotal"></b></div>
+                </div>
             </div>
+            <div class="print-sign-grid"><div><b>Người giao hàng</b><small>(Ký, ghi rõ họ tên)</small></div><div><b>Thủ kho</b><small>(Ký, ghi rõ họ tên)</small></div><div><b>Kế toán</b><small>(Ký, ghi rõ họ tên)</small></div></div>
         </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-light" onclick="closePrint()">Đóng</button>
@@ -514,19 +522,27 @@ function openPrint(maPhieu) {
         return;
     }
     document.getElementById('printMaPhieu').textContent = p.MaPhieuNhap || '';
+    document.getElementById('printMetaCode').textContent = p.MaPhieuNhap || '';
+    document.getElementById('printStatus').textContent = p.TrangThai || '';
     document.getElementById('printDonHang').textContent = p.SoDonNhap || '';
     document.getElementById('printLoaiDon').textContent = p.LoaiDon || '';
-    document.getElementById('printNgayLap').textContent = p.NgayLap || '';
+    document.getElementById('printNgayLap').textContent = p.NgayLap ? new Date(`${p.NgayLap}T00:00:00`).toLocaleDateString('vi-VN') : '';
     document.getElementById('printNcc').textContent = p.TenNCC || '';
     document.getElementById('printKho').textContent = `${p.MaKho || ''} - ${p.TenKho || ''}`;
     document.getElementById('printTotal').textContent = money(p.TotalAmt);
+    const goodsTotal = (p.chiTiet || []).reduce((sum, ct) => sum + Number(ct.ThanhTien || Number(ct.SoLuongNhap || 0) * Number(ct.GiaNhap || 0)), 0);
+    document.getElementById('printGoods').textContent = money(goodsTotal);
+    document.getElementById('printDiscount').textContent = money(p.DiscAmt);
+    document.getElementById('printPromotion').textContent = money(p.PromAmt);
+    document.getElementById('printCommission').textContent = money(p.ComAmt);
+    document.getElementById('printTax').textContent = money(p.TaxAmt);
     document.getElementById('printDetailBody').innerHTML = (p.chiTiet || []).map((ct, i) => `
         <tr>
             <td>${i + 1}</td>
-            <td>${ct.MaHang}</td>
-            <td>${ct.TenHang || ''}</td>
-            <td>${ct.SoLuongNhap}</td>
-            <td>${ct.SlProm || 0}</td>
+            <td>${escapeHtml(ct.MaHang || '')}</td>
+            <td>${escapeHtml(ct.TenHang || '')}</td>
+            <td>${Number(ct.SoLuongNhap || 0).toLocaleString('vi-VN')}</td>
+            <td>${Number(ct.SlProm || 0).toLocaleString('vi-VN')}</td>
             <td>${money(ct.GiaNhap)}</td>
             <td>${money(ct.ThanhTien || Number(ct.SoLuongNhap) * Number(ct.GiaNhap))}</td>
         </tr>
@@ -534,8 +550,9 @@ function openPrint(maPhieu) {
     if (window.JsBarcode) {
         JsBarcode('#pnBarcode', p.MaPhieuNhap, {
             format: 'CODE128',
-            height: 40,
-            displayValue: true
+            height: 34,
+            displayValue: false,
+            margin: 0
         });
     }
     document.getElementById('pnPrintModal').classList.add('show');
