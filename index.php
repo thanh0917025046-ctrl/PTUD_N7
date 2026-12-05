@@ -22,6 +22,8 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $routes = [
+    'nhanvien' => ['title' => 'Quản lý nhân viên', 'file' => 'nhanVien.php', 'roles' => ['CHUNPP'], 'icon' => '◉'],
+    'baocaoton' => ['title' => 'Báo cáo tồn kho', 'file' => 'baoCaoTon.php', 'roles' => ['CHUNPP'], 'icon' => '▤'],
     'phieunhap' => [
         'title' => 'Lập Phiếu Nhập Kho',
         'file' => 'phieuNhap.php',
