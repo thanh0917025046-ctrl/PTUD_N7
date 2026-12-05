@@ -126,7 +126,7 @@ function renderFifoGuide() {
         cards.innerHTML = '<div class="fifo-empty">Chưa có kho để hiển thị.</div>';
         return;
     }
-    const fmt = n => Number(n).toLocaleString('vi-VN', {maximumFractionDigits: 2});
+    const fmt = n => Number(n).toLocaleString('vi-VN', {maximumFractionDigits: 0});
     const products = [...DB_PRODUCTS].sort((a, b) => a.MaHang.localeCompare(b.MaHang, 'vi', {numeric: true}));
     cards.innerHTML = products.length ? products.map(p => {
         const total = getDbAvailable(p.MaHang);
