@@ -28,19 +28,19 @@ $routes = [
         'title' => 'Lập Phiếu Nhập Kho',
         'file' => 'phieuNhap.php',
         'roles' => ['ADMIN','THUKHO'],
-        'icon' => '▣'
-    ],
-    'baocaonhap' => [
-        'title' => 'Báo Cáo Danh Sách Nhập Kho',
-        'file' => 'baoCaoNhap.php',
-        'roles' => ['ADMIN','THUKHO','KETOAN'],
-        'icon' => '▤'
+        'icon' => '▣',
+        'url' => '?page=phieunhap'
     ],
     'donban' => [
         'title' => 'Quản Lý Đơn Hàng',
         'file' => 'donBan.php',
         'roles' => ['ADMIN','NHANVIEN'],
+<<<<<<< HEAD
         'icon' => '◫'
+=======
+        'icon' => '◫',
+        'url' => '?page=donban'
+>>>>>>> Update danh muc feature and index.php
     ],
     'chitietdonban' => [
         'title' => 'Quản Lý Đơn Hàng',
@@ -60,25 +60,54 @@ $routes = [
         'title' => 'Danh Mục Hàng Hóa',
         'file' => 'danhMuc.php',
         'roles' => ['ADMIN','KETOAN'],
-        'icon' => '▤'
+        'icon' => '▤',
+        'url' => '?page=danhmuc&tab=danhmuc'
+    ],
+    'timkiemcongno' => [
+        'title' => 'Tìm Kiếm Công Nợ',
+        'file' => 'danhMuc.php',
+        'roles' => ['ADMIN','KETOAN'],
+        'icon' => '⌕',
+        'url' => '?page=timkiemcongno&tab=timkiem'
+    ],
+    'baocaocongno' => [
+        'title' => 'Báo Cáo Công Nợ',
+        'file' => 'danhMuc.php',
+        'roles' => ['ADMIN','KETOAN'],
+        'icon' => '◧',
+        'url' => '?page=baocaocongno&tab=baocao'
+    ],
+    'ghinhanthanhtoan' => [
+        'title' => 'Ghi Nhận Thanh Toán',
+        'file' => 'danhMuc.php',
+        'roles' => ['ADMIN','KETOAN'],
+        'icon' => '◈',
+        'url' => '?page=ghinhanthanhtoan&tab=thanhtoan'
     ],
     'dieuchuyen' => [
         'title' => 'Lập Phiếu Điều Chuyển',
         'file' => 'dieuChuyen.php',
         'roles' => ['ADMIN','THUKHO'],
-        'icon' => '⇄'
+        'icon' => '⇄',
+        'url' => '?page=dieuchuyen'
     ],
     'donnhap' => [
         'title' => 'Lập Đơn Đặt Nhập Hàng',
         'file' => 'donNhap.php',
         'roles' => ['ADMIN','CHUNPP'],
-        'icon' => '▥'
+        'icon' => '▥',
+        'url' => '?page=donnhap'
     ],
     'phanquyen' => [
         'title' => 'Phân Quyền Người Dùng',
         'file' => 'phanQuyen.php',
         'roles' => ['ADMIN'],
+<<<<<<< HEAD
         'icon' => '⚙'
+=======
+        'icon' => '⚙',
+        'url' => '?page=phanquyen'
+>>>>>>> Update danh muc feature and index.php
     ],
     'taikhoan' => [
         'title' => 'Quản lý tài khoản',
@@ -104,17 +133,79 @@ if (!isset($routes[$page])) {
     $page = defaultPageForRole($_SESSION['role_code']);
 }
 
+$tabByPage = [
+    'danhmuc'          => 'danhmuc',
+    'timkiemcongno'    => 'timkiem',
+    'baocaocongno'     => 'baocao',
+    'ghinhanthanhtoan' => 'thanhtoan',
+];
+if (isset($tabByPage[$page]) && !isset($_GET['tab'])) {
+    $_GET['tab'] = $tabByPage[$page];
+}
+
 $route = $routes[$page];
 $authorized = in_array($_SESSION['role_code'], $route['roles'], true);
 
-if ($page === 'baocaonhap' && $authorized && ($_GET['export'] ?? '') === 'xlsx') {
+if ($page === 'phieunhap' && $authorized && ($_GET['export'] ?? '') === 'csv') {
     require_once __DIR__ . '/Model/mPhieuNhap.php';
     $receipts = (new clsMPhieuNhap())->timKiemPhieuNhap($_GET);
-    $cancelledCount = 0; $totalValue = 0;
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="chi-tiet-phieu-nhap.csv"');
+    $out = fopen('php://output', 'w'); fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, ["M\u{00E3} phi\u{1EBF}u", "S\u{1ED1} \u{0111}\u{01A1}n nh\u{1EAD}p", "Ng\u{00E0}y l\u{1EAD}p", "Nh\u{00E0} cung c\u{1EA5}p", "M\u{00E3} kho", "Tr\u{1EA1}ng th\u{00E1}i", "M\u{00E3} h\u{00E0}ng", "T\u{00EA}n h\u{00E0}ng", "S\u{1ED1} l\u{01B0}\u{1EE3}ng", "Gi\u{00E1} nh\u{1EAD}p", "Th\u{00E0}nh ti\u{1EC1}n"]);
     foreach ($receipts as $receipt) {
-        if (bin2hex((string)$receipt['TrangThai']) === 'c490c3a32068e1bbb779') $cancelledCount++;
-        else $totalValue += (float)$receipt['TotalAmt'];
+        foreach ($receipt['chiTiet'] as $detail) {
+            fputcsv($out, [$receipt['MaPhieuNhap'],$receipt['SoDonNhap'],$receipt['NgayLap'],$receipt['TenNCC'],$receipt['MaKho'],$receipt['TrangThai'],$detail['MaHang'],$detail['TenHang'],$detail['SoLuongNhap'],$detail['GiaNhap'],$detail['ThanhTien']]);
+        }
     }
+    fclose($out); exit;
+}
+
+<<<<<<< HEAD
+if ($page === 'taikhoan' && $authorized && ($_GET['export'] ?? '') === 'csv') {
+    require_once __DIR__ . '/Controller/cPhanQuyen.php';
+    $rows=(new clsCPhanQuyen())->danhSachTaiKhoan($_GET);
+    header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="bao-cao-danh-sach-tai-khoan.csv"');
+    $out=fopen('php://output','w');fwrite($out,"\xEF\xBB\xBF");
+    fputcsv($out,['Báo cáo danh sách tài khoản',count($rows)]);fputcsv($out,['ID','Tên đăng nhập','Họ tên','Nhóm quyền','Mã quyền','Trạng thái','Mô tả']);
+    foreach($rows as $a)fputcsv($out,[$a['MaTaiKhoan'],$a['TenDangNhap'],$a['HoTen'],$a['TenNhomQuyen'],$a['MaQuyen'],$a['TrangThai'],$a['Mota']]);fclose($out);exit;
+=======
+<<<<<<< HEAD
+if ($page === 'baocaoxuat' && $authorized && in_array($_GET['export'] ?? '', ['xlsx', 'csv'], true)) {
+    require_once __DIR__ . '/Model/mDieuChuyen.php';
+    $report = (new clsMDieuChuyen())->getBaoCaoXuat($_GET);
+    $receipts = $report['receipts'];
+    $stats = $report['stats'];
+
+    if (($_GET['export'] ?? '') === 'csv') {
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="bao-cao-danh-sach-xuat-kho.csv"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, ['Báo cáo danh sách xuất kho']);
+        fputcsv($out, ['Tổng số phiếu xuất', $stats['totalReceipts']]);
+        fputcsv($out, ['Tổng số lượng xuất', $stats['totalQuantity']]);
+        fputcsv($out, ['Tổng giá trị xuất kho', $stats['totalValue']]);
+        fputcsv($out, ['Số phiếu bị hủy', $stats['cancelledCount']]);
+        fputcsv($out, ['']);
+        fputcsv($out, ['Mã phiếu', 'Ngày xuất', 'Kho xuất', 'Kho nhận', 'Thủ kho', 'Tổng SL', 'Tổng giá trị', 'Trạng thái', 'Ghi chú']);
+        foreach ($receipts as $r) {
+            fputcsv($out, [
+                $r['MaPhieuDC'],
+                $r['NgayDieuChuyen'],
+                $r['KhoXuat'],
+                $r['KhoNhap'],
+                $r['TenThuKho'] ?? '',
+                $r['TongSoLuong'],
+                $r['TongGiaTri'],
+                $r['TrangThai'],
+                $r['GhiChu'] ?? ''
+            ]);
+        }
+        fclose($out);
+        exit;
+    }
+
     $xml = static function ($value) { return htmlspecialchars((string)$value, ENT_XML1 | ENT_QUOTES, 'UTF-8'); };
     $col = static function ($n) { $s = ''; while ($n > 0) { $n--; $s = chr(65 + $n % 26) . $s; $n = intdiv($n, 26); } return $s; };
     $rows = [];
@@ -128,28 +219,36 @@ if ($page === 'baocaonhap' && $authorized && ($_GET['export'] ?? '') === 'xlsx')
         }
         $rows[] = '<row r="'.$r.'">'.implode('', $items).'</row>';
     };
-    $addRow([['Báo cáo danh sách nhập kho']], 1);
-    $addRow([['Tổng số phiếu nhập'], [count($receipts), 'n', 2]]);
-    $addRow([['Tổng giá trị nhập kho'], [$totalValue, 'n', 3]]);
-    $addRow([['Số phiếu bị hủy'], [$cancelledCount, 'n', 2]]);
+    $addRow([['Báo cáo danh sách xuất kho / điều chuyển']], 1);
+    $addRow([['Tổng số phiếu xuất'], [$stats['totalReceipts'], 'n', 2]]);
+    $addRow([['Tổng số lượng xuất'], [$stats['totalQuantity'], 'n', 2]]);
+    $addRow([['Tổng giá trị xuất kho'], [$stats['totalValue'], 'n', 3]]);
+    $addRow([['Số phiếu bị hủy'], [$stats['cancelledCount'], 'n', 2]]);
     $addRow([['']]);
-    $addRow([['Số đơn hàng (OrderNo)'], ['Loại đơn'], ['Ngày lập'], ['Nhà cung cấp'], ['Tổng thanh toán'], ['Trạng thái']], 4);
-    foreach ($receipts as $receipt) {
-        $date = strtotime((string)$receipt['NgayLap']);
+    $addRow([['Mã phiếu'], ['Ngày xuất'], ['Kho xuất'], ['Kho nhận'], ['Thủ kho'], ['Tổng SL'], ['Tổng giá trị'], ['Trạng thái']], 4);
+    foreach ($receipts as $r) {
+        $date = strtotime((string)$r['NgayDieuChuyen']);
         $excelDate = $date ? (int)floor($date / 86400) + 25569 : null;
         $addRow([
-            [$receipt['SoDonNhap']], [$receipt['LoaiDon']], [$excelDate ?? $receipt['NgayLap'], $excelDate ? 'n' : 's', $excelDate ? 5 : 0],
-            [$receipt['TenNCC']], [(float)$receipt['TotalAmt'], 'n', 3], [$receipt['TrangThai']]
+            [$r['MaPhieuDC']],
+            [$excelDate ?? $r['NgayDieuChuyen'], $excelDate ? 'n' : 's', $excelDate ? 5 : 0],
+            [$r['KhoXuat']],
+            [$r['KhoNhap']],
+            [$r['TenThuKho'] ?? ''],
+            [(float)$r['TongSoLuong'], 'n', 2],
+            [(float)$r['TongGiaTri'], 'n', 3],
+            [$r['TrangThai']]
         ]);
     }
-    $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="28" customWidth="1"/><col min="2" max="2" width="15" customWidth="1"/><col min="3" max="3" width="16" customWidth="1"/><col min="4" max="4" width="52" customWidth="1"/><col min="5" max="5" width="24" customWidth="1"/><col min="6" max="6" width="20" customWidth="1"/></cols><sheetData>'.implode('', $rows).'</sheetData><autoFilter ref="A6:F'.max(6, count($rows)).'"/></worksheet>';
+    $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="14" customWidth="1"/><col min="3" max="3" width="22" customWidth="1"/><col min="4" max="4" width="22" customWidth="1"/><col min="5" max="5" width="22" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/><col min="7" max="7" width="22" customWidth="1"/><col min="8" max="8" width="18" customWidth="1"/></cols><sheetData>'.implode('', $rows).'</sheetData><autoFilter ref="A7:H'.max(7, count($rows)).'"/></worksheet>';
     $styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0 &quot;₫&quot;"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF17365D"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2563EB"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" applyFill="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     $files = [
         '[Content_Types].xml' => '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
         '_rels/.rels' => '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
-        'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Báo cáo nhập kho" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        'xl/workbook.xml' => '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Báo cáo xuất kho" sheetId="1" r:id="rId1"/></sheets></workbook>',
         'xl/_rels/workbook.xml.rels' => '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
-        'xl/styles.xml' => $styles, 'xl/worksheets/sheet1.xml' => $sheet,
+        'xl/styles.xml' => $styles,
+        'xl/worksheets/sheet1.xml' => $sheet,
     ];
     $zip = ''; $central = ''; $offset = 0; $dosDate = 0x5A21; $dosTime = 0;
     foreach ($files as $name => $data) {
@@ -161,44 +260,14 @@ if ($page === 'baocaonhap' && $authorized && ($_GET['export'] ?? '') === 'xlsx')
     }
     $zip .= $central.pack('VvvvvVVv', 0x06054b50, 0, 0, count($files), count($files), strlen($central), strlen($zip), 0);
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    header('Content-Disposition: attachment; filename="bao-cao-danh-sach-nhap-kho.xlsx"');
-    header('Content-Length: '.strlen($zip)); echo $zip; exit;
+    header('Content-Disposition: attachment; filename="bao-cao-danh-sach-xuat-kho.xlsx"');
+    header('Content-Length: '.strlen($zip));
+    echo $zip;
+    exit;
+>>>>>>> Update danh muc feature and index.php
 }
-
-if (in_array($page, ['phieunhap','baocaonhap'], true) && $authorized && ($_GET['export'] ?? '') === 'csv') {
-    require_once __DIR__ . '/Model/mPhieuNhap.php';
-    $receipts = (new clsMPhieuNhap())->timKiemPhieuNhap($_GET);
-    header('Content-Type: text/csv; charset=UTF-8');
-    header('Content-Disposition: attachment; filename="' . ($page === 'baocaonhap' ? 'bao-cao-danh-sach-nhap-kho.csv' : 'chi-tiet-phieu-nhap.csv') . '"');
-    $out = fopen('php://output', 'w'); fwrite($out, "\xEF\xBB\xBF");
-    if ($page === 'baocaonhap') {
-        $cancelledCount = 0; $totalValue = 0;
-        foreach ($receipts as $receipt) {
-            if (bin2hex((string)$receipt['TrangThai']) === 'c490c3a32068e1bbb779') $cancelledCount++;
-            else $totalValue += (float)$receipt['TotalAmt'];
-        }
-        fputcsv($out, ["B\u{00E1}o c\u{00E1}o danh s\u{00E1}ch nh\u{1EAD}p kho"]);
-        fputcsv($out, ["T\u{1ED5}ng s\u{1ED1} phi\u{1EBF}u nh\u{1EAD}p", count($receipts)]);
-        fputcsv($out, ["T\u{1ED5}ng gi\u{00E1} tr\u{1ECB} nh\u{1EAD}p kho", $totalValue]);
-        fputcsv($out, ["S\u{1ED1} phi\u{1EBF}u b\u{1ECB} h\u{1EE7}y", $cancelledCount]);
-        fputcsv($out, ['']);
-        fputcsv($out, ["S\u{1ED1} \u{0111}\u{01A1}n h\u{00E0}ng (OrderNo)", "Lo\u{1EA1}i \u{0111}\u{01A1}n", "Ng\u{00E0}y l\u{1EAD}p", "Nh\u{00E0} cung c\u{1EA5}p", "T\u{1ED5}ng thanh to\u{00E1}n", "Tr\u{1EA1}ng th\u{00E1}i"]);
-        foreach ($receipts as $receipt) fputcsv($out, [$receipt['SoDonNhap'],$receipt['LoaiDon'],$receipt['NgayLap'],$receipt['TenNCC'],$receipt['TotalAmt'],$receipt['TrangThai']]);
-    } else {
-        fputcsv($out, ["M\u{00E3} phi\u{1EBF}u", "S\u{1ED1} \u{0111}\u{01A1}n nh\u{1EAD}p", "Ng\u{00E0}y l\u{1EAD}p", "Nh\u{00E0} cung c\u{1EA5}p", "M\u{00E3} kho", "Tr\u{1EA1}ng th\u{00E1}i", "M\u{00E3} h\u{00E0}ng", "T\u{00EA}n h\u{00E0}ng", "S\u{1ED1} l\u{01B0}\u{1EE3}ng", "Gi\u{00E1} nh\u{1EAD}p", "Th\u{00E0}nh ti\u{1EC1}n"]);
-        foreach ($receipts as $receipt) foreach ($receipt['chiTiet'] as $detail) fputcsv($out, [$receipt['MaPhieuNhap'],$receipt['SoDonNhap'],$receipt['NgayLap'],$receipt['TenNCC'],$receipt['MaKho'],$receipt['TrangThai'],$detail['MaHang'],$detail['TenHang'],$detail['SoLuongNhap'],$detail['GiaNhap'],$detail['ThanhTien']]);
-    }
-    fclose($out); exit;
-}
-
-if ($page === 'taikhoan' && $authorized && ($_GET['export'] ?? '') === 'csv') {
-    require_once __DIR__ . '/Controller/cPhanQuyen.php';
-    $rows=(new clsCPhanQuyen())->danhSachTaiKhoan($_GET);
-    header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="bao-cao-danh-sach-tai-khoan.csv"');
-    $out=fopen('php://output','w');fwrite($out,"\xEF\xBB\xBF");
-    fputcsv($out,['Báo cáo danh sách tài khoản',count($rows)]);fputcsv($out,['ID','Tên đăng nhập','Họ tên','Nhóm quyền','Mã quyền','Trạng thái','Mô tả']);
-    foreach($rows as $a)fputcsv($out,[$a['MaTaiKhoan'],$a['TenDangNhap'],$a['HoTen'],$a['TenNhomQuyen'],$a['MaQuyen'],$a['TrangThai'],$a['Mota']]);fclose($out);exit;
-}
+=======
+>>>>>>> Update danh muc feature and index.php
 ob_start();
 
 if ($authorized) {
@@ -235,8 +304,17 @@ $flash = getFlash();
 
         <nav class="nav">
             <?php foreach ($routes as $key => $item): ?>
+<<<<<<< HEAD
                 <?php if (empty($item['hidden']) && in_array($_SESSION['role_code'], $item['roles'], true)): ?>
                     <a class="nav-link <?= ($page === $key || ($key === 'donban' && in_array($page,['chitietdonban','themkhachhang'],true))) ? 'active' : '' ?>" href="?page=<?= e($key) ?>">
+=======
+                <?php if (in_array($_SESSION['role_code'], $item['roles'], true)): ?>
+<<<<<<< HEAD
+                    <a class="nav-link <?= $page === $key ? 'active' : '' ?>" href="?page=<?= e($key) ?>">
+=======
+                    <a class="nav-link <?= $page === $key ? 'active' : '' ?>" href="<?= e($item['url']) ?>">
+>>>>>>> Update danh muc feature and index.php
+>>>>>>> Update danh muc feature and index.php
                         <span><?= e($item['icon']) ?></span>
                         <?= e($item['title']) ?>
                     </a>
