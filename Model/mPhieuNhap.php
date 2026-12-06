@@ -187,7 +187,7 @@ class clsMPhieuNhap {
                 $row['SoLuongNhap']=(float)($row['SoLuongNhap']??0);$row['GiaNhap']=(float)($row['GiaNhap']??0);
                 $row['SlProm']=(float)($row['SlProm']??0);$row['AmtProm']=(float)($row['AmtProm']??0);$row['TaxAmt']=(float)($row['TaxAmt']??0);
                 if($row['MaHang']===''||isset($seen[$row['MaHang']]))throw new Exception('A product is missing or duplicated.');$seen[$row['MaHang']]=true;
-                if($row['SoLuongNhap']<=0||$row['GiaNhap']<=0||$row['SlProm']<0||$row['AmtProm']<0||$row['TaxAmt']<0)throw new Exception('Quantity and price must be positive; promotion and tax values cannot be negative.');
+                if($row['SoLuongNhap']<=0||floor($row['SoLuongNhap'])!=$row['SoLuongNhap']||$row['GiaNhap']<=0||$row['SlProm']<0||$row['AmtProm']<0||$row['TaxAmt']<0)throw new Exception('Receipt quantity must be a positive whole number; price must be positive and promotion/tax values cannot be negative.');
                 if($row['MaKho']!==$expectedWarehouse)throw new Exception('Receipt warehouse must match the referenced order.');
                 $orderDetail->bind_param('ss',$header['SoDonNhap'],$row['MaHang']);$orderDetail->execute();$ordered=$orderDetail->get_result()->fetch_assoc();
                 if(!$ordered)throw new Exception('Product '.$row['MaHang'].' is not in the referenced order.');
@@ -237,7 +237,7 @@ class clsMPhieuNhap {
             $seen = [];
             $totalGoods = 0;
             foreach ($rows as &$row) {
-                if ($row['SoLuongNhap'] <= 0) throw new Exception('Số lượng nhập phải lớn hơn 0.');
+                if ($row['SoLuongNhap'] <= 0 || floor($row['SoLuongNhap']) != $row['SoLuongNhap']) throw new Exception('Số lượng nhập phải là số nguyên dương.');
                 if ($row['GiaNhap'] <= 0) throw new Exception('Giá nhập phải lớn hơn 0.');
                 if ($row['SlProm'] < 0 || $row['AmtProm'] < 0 || $row['TaxAmtDong'] < 0) {
                     throw new Exception('Số lượng KM, tiền KM và tiền thuế không được âm.');
