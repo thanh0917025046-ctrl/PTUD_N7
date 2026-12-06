@@ -22,11 +22,8 @@ if (!isset($_SESSION['user_id'])) {
 }
 
 $routes = [
-<<<<<<< HEAD
     'nhanvien' => ['title' => 'Quản lý nhân viên', 'file' => 'nhanVien.php', 'roles' => ['CHUNPP'], 'icon' => '◉'],
     'baocaoton' => ['title' => 'Báo cáo tồn kho', 'file' => 'baoCaoTon.php', 'roles' => ['CHUNPP'], 'icon' => '▤'],
-=======
->>>>>>> 3eae421 (update thu kho (xuat))
     'phieunhap' => [
         'title' => 'Lập Phiếu Nhập Kho',
         'file' => 'phieuNhap.php',
@@ -40,16 +37,11 @@ $routes = [
         'icon' => '▤'
     ],
     'donban' => [
-<<<<<<< HEAD
         'title' => 'Quản Lý Đơn Hàng',
-=======
-        'title' => 'Thêm Đơn Bán Hàng',
->>>>>>> 3eae421 (update thu kho (xuat))
         'file' => 'donBan.php',
         'roles' => ['ADMIN','NHANVIEN'],
         'icon' => '◫'
     ],
-<<<<<<< HEAD
     'chitietdonban' => [
         'title' => 'Quản Lý Đơn Hàng',
         'file' => 'chiTietDonBan.php',
@@ -64,8 +56,6 @@ $routes = [
         'icon' => '+',
         'hidden' => true
     ],
-=======
->>>>>>> 3eae421 (update thu kho (xuat))
     'danhmuc' => [
         'title' => 'Danh Mục Hàng Hóa',
         'file' => 'danhMuc.php',
@@ -73,24 +63,17 @@ $routes = [
         'icon' => '▤'
     ],
     'dieuchuyen' => [
-<<<<<<< HEAD
         'title' => 'Lập Phiếu Điều Chuyển',
-=======
-        'title' => 'Quản Lý Xuất & Điều Chuyển Kho',
->>>>>>> 3eae421 (update thu kho (xuat))
         'file' => 'dieuChuyen.php',
         'roles' => ['ADMIN','THUKHO'],
         'icon' => '⇄'
     ],
-<<<<<<< HEAD
-=======
     'baocaoxuat' => [
         'title' => 'Báo Cáo Danh Sách Xuất Kho',
         'file' => 'baoCaoXuat.php',
         'roles' => ['ADMIN','THUKHO','KETOAN','CHUNPP'],
         'icon' => '▥'
     ],
->>>>>>> 3eae421 (update thu kho (xuat))
     'donnhap' => [
         'title' => 'Lập Đơn Đặt Nhập Hàng',
         'file' => 'donNhap.php',
@@ -102,6 +85,12 @@ $routes = [
         'file' => 'phanQuyen.php',
         'roles' => ['ADMIN'],
         'icon' => '⚙'
+    ],
+    'taikhoan' => [
+        'title' => 'Quản lý tài khoản',
+        'file' => 'taiKhoan.php',
+        'roles' => ['ADMIN'],
+        'icon' => '♙'
     ],
 ];
 
@@ -207,8 +196,6 @@ if (in_array($page, ['phieunhap','baocaonhap'], true) && $authorized && ($_GET['
     }
     fclose($out); exit;
 }
-<<<<<<< HEAD
-=======
 
 if ($page === 'baocaoxuat' && $authorized && in_array($_GET['export'] ?? '', ['xlsx', 'csv'], true)) {
     require_once __DIR__ . '/Model/mDieuChuyen.php';
@@ -304,7 +291,14 @@ if ($page === 'baocaoxuat' && $authorized && in_array($_GET['export'] ?? '', ['x
     echo $zip;
     exit;
 }
->>>>>>> 3eae421 (update thu kho (xuat))
+if ($page === 'taikhoan' && $authorized && ($_GET['export'] ?? '') === 'csv') {
+    require_once __DIR__ . '/Controller/cPhanQuyen.php';
+    $rows=(new clsCPhanQuyen())->danhSachTaiKhoan($_GET);
+    header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="bao-cao-danh-sach-tai-khoan.csv"');
+    $out=fopen('php://output','w');fwrite($out,"\xEF\xBB\xBF");
+    fputcsv($out,['Báo cáo danh sách tài khoản',count($rows)]);fputcsv($out,['ID','Tên đăng nhập','Họ tên','Nhóm quyền','Mã quyền','Trạng thái','Mô tả']);
+    foreach($rows as $a)fputcsv($out,[$a['MaTaiKhoan'],$a['TenDangNhap'],$a['HoTen'],$a['TenNhomQuyen'],$a['MaQuyen'],$a['TrangThai'],$a['Mota']]);fclose($out);exit;
+}
 ob_start();
 
 if ($authorized) {
@@ -341,13 +335,8 @@ $flash = getFlash();
 
         <nav class="nav">
             <?php foreach ($routes as $key => $item): ?>
-<<<<<<< HEAD
                 <?php if (empty($item['hidden']) && in_array($_SESSION['role_code'], $item['roles'], true)): ?>
                     <a class="nav-link <?= ($page === $key || ($key === 'donban' && in_array($page,['chitietdonban','themkhachhang'],true))) ? 'active' : '' ?>" href="?page=<?= e($key) ?>">
-=======
-                <?php if (in_array($_SESSION['role_code'], $item['roles'], true)): ?>
-                    <a class="nav-link <?= $page === $key ? 'active' : '' ?>" href="?page=<?= e($key) ?>">
->>>>>>> 3eae421 (update thu kho (xuat))
                         <span><?= e($item['icon']) ?></span>
                         <?= e($item['title']) ?>
                     </a>
