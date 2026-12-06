@@ -383,10 +383,7 @@ function renderRows() {
                 <td>
                     <div class="pn-qty-wrap">
                         <input class="table-input" type="number" name="SoLuongNhap[]" min="1" max="${conLai}" step="1" value="${Math.floor(Number(row.SoLuongNhap || 0))}" oninput="updateRow(${index},'SoLuongNhap',this.value,this)">
-<<<<<<< HEAD
-=======
                         <span class="pn-remaining">Còn: ${conLai}</span>
->>>>>>> 3eae421 (update thu kho (xuat))
                     </div>
                 </td>
                 <td>
@@ -572,11 +569,7 @@ function openEdit(code) {
     document.getElementById('editComAmt').value=Number(p.ComAmt||0);
     document.getElementById('editTaxAmt').value=Number(p.TaxAmt||0);
     const details=p.chiTiet||[];
-<<<<<<< HEAD
     document.getElementById('editRows').innerHTML='<div class="table-wrap"><table><thead><tr><th>M&#227; h&#224;ng</th><th>S&#7889; l&#432;&#7907;ng</th><th>Gi&#225; nh&#7853;p</th><th>Kho</th><th>SL KM</th><th>Ti&#7873;n KM</th><th>Thu&#7871;</th><th></th></tr></thead><tbody>'+details.map(ct=>`<tr><td><strong>${escapeHtml(ct.MaHang)}</strong><input type="hidden" name="MaHang[]" value="${escapeHtml(ct.MaHang)}"></td><td><input type="number" min="1" step="1" name="SoLuongNhap[]" value="${Number(ct.SoLuongNhap||0)}" required></td><td><input type="number" min="0.01" step="0.01" name="GiaNhap[]" value="${Number(ct.GiaNhap||0)}" required></td><td>${escapeHtml(ct.MaKho)}<input type="hidden" name="MaKho[]" value="${escapeHtml(ct.MaKho)}"></td><td><input type="number" min="0" step="1" name="SlProm[]" value="${Number(ct.SlProm||0)}"></td><td><input type="number" min="0" step="0.01" name="AmtProm[]" value="${Number(ct.AmtProm||0)}"></td><td><input type="number" min="0" step="0.01" name="TaxAmt[]" value="${Number(ct.TaxAmt||0)}"></td><td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest(\'tr\').remove()">X&#243;a</button></td></tr>`).join('')+'</tbody></table></div>';
-=======
-    document.getElementById('editRows').innerHTML='<div class="table-wrap"><table><thead><tr><th>M&#227; h&#224;ng</th><th>S&#7889; l&#432;&#7907;ng</th><th>Gi&#225; nh&#7853;p</th><th>Kho</th><th>SL KM</th><th>Ti&#7873;n KM</th><th>Thu&#7871;</th><th></th></tr></thead><tbody>'+details.map(ct=>`<tr><td><strong>${escapeHtml(ct.MaHang)}</strong><input type="hidden" name="MaHang[]" value="${escapeHtml(ct.MaHang)}"></td><td><input type="number" min="0.01" step="0.01" name="SoLuongNhap[]" value="${Number(ct.SoLuongNhap||0)}" required></td><td><input type="number" min="0.01" step="0.01" name="GiaNhap[]" value="${Number(ct.GiaNhap||0)}" required></td><td>${escapeHtml(ct.MaKho)}<input type="hidden" name="MaKho[]" value="${escapeHtml(ct.MaKho)}"></td><td><input type="number" min="0" step="1" name="SlProm[]" value="${Number(ct.SlProm||0)}"></td><td><input type="number" min="0" step="0.01" name="AmtProm[]" value="${Number(ct.AmtProm||0)}"></td><td><input type="number" min="0" step="0.01" name="TaxAmt[]" value="${Number(ct.TaxAmt||0)}"></td><td><button type="button" class="btn btn-danger btn-sm" onclick="this.closest(\'tr\').remove()">X&#243;a</button></td></tr>`).join('')+'</tbody></table></div>';
->>>>>>> 3eae421 (update thu kho (xuat))
     document.getElementById('pnEditModal').classList.add('show');
 }
 function closeEdit(){document.getElementById('pnEditModal').classList.remove('show');}
