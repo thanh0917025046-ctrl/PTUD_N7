@@ -383,7 +383,6 @@ function renderRows() {
                 <td>
                     <div class="pn-qty-wrap">
                         <input class="table-input" type="number" name="SoLuongNhap[]" min="1" max="${conLai}" step="1" value="${Math.floor(Number(row.SoLuongNhap || 0))}" oninput="updateRow(${index},'SoLuongNhap',this.value,this)">
-                        <span class="pn-remaining">Còn: ${conLai}</span>
                     </div>
                 </td>
                 <td>
