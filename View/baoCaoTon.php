@@ -56,7 +56,7 @@ try {
                 if ($row[0] === $detailProduct && $row[8] === $detailWarehouse) {
                     $detailSummary = array_slice($row, 0, count(BaoCaoTon::HEADERS));
                     $detailRows = (new BaoCaoTon($db))->movementDetails($from, $to, $detailWarehouse, $detailProduct);
-                    $detailReportUrl = 'index.php?' . http_build_query(['page'=>'baocaonhap','xem_bao_cao'=>1,'MaHang'=>$detailProduct,'MaKho'=>$detailWarehouse,'TuNgay'=>$from,'DenNgay'=>$to]);
+                    $detailReportUrl = 'index.php?' . http_build_query(['page'=>'baocaonhap','xem_bao_cao'=>1,'MaKho'=>$detailWarehouse,'TuNgay'=>$from,'DenNgay'=>$to]);
                     break;
                 }
             }

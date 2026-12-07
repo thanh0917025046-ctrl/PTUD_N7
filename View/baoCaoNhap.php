@@ -9,7 +9,6 @@ $receiptModel = new clsMPhieuNhap();
 $dateFilterError = $receiptModel->validateDateFilters($filters);
 $receipts = $hasReport && $dateFilterError === '' ? $c->timKiemPhieuNhap($filters) : [];
 $suppliers = $receiptModel->getDanhSachNhaCungCap();
-$products = $receiptModel->getMatHangBaoCaoNhap();
 $warehouses = $receiptModel->getKhoBaoCaoNhap();
 $months = [];
 foreach ($c->layDanhSachThangNhap() as $month) $months[$month] = date('m/Y', strtotime($month . '-01'));
@@ -77,13 +76,12 @@ $cancelledLine = implode(' ', array_map(static fn($p) => number_format($p['x'], 
 $xLabelStep = max(1, (int)ceil(max(1, $pointCount - 1) / 8));
 ?>
 <div class="report-page">
-    <header class="report-heading"><span class="report-kicker">QUAN LY KHO</span><h1>B&#225;o c&#225;o danh s&#225;ch nh&#7853;p kho</h1><p>Danh s&#225;ch t&#7921; hi&#7875;n th&#7883;; c&#243; th&#7875; l&#7885;c theo th&#7901;i gian, nh&#224; cung c&#7845;p, m&#7863;t h&#224;ng v&#224; kho nh&#7853;n.</p></header>
+    <header class="report-heading"><span class="report-kicker">QUAN LY KHO</span><h1>B&#225;o c&#225;o danh s&#225;ch nh&#7853;p kho</h1><p>Danh s&#225;ch t&#7921; hi&#7875;n th&#7883;; c&#243; th&#7875; l&#7885;c theo th&#7901;i gian, nh&#224; cung c&#7845;p v&#224; kho nh&#7853;n.</p></header>
     <section class="card report-filter-card">
         <form method="get" class="report-filters">
             <input type="hidden" name="page" value="baocaonhap"><input type="hidden" name="xem_bao_cao" value="1">
             <div class="field"><label>Th&#225;ng</label><select name="Thang"><option value="">T&#7845;t c&#7843; c&#225;c th&#225;ng</option><?php foreach ($months as $key=>$label): ?><option value="<?= e($key) ?>" <?= ($filters['Thang'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
             <div class="field"><label>Nh&#224; cung c&#7845;p</label><select name="MaNCC"><option value="">T&#7845;t c&#7843; nh&#224; cung c&#7845;p</option><?php foreach ($suppliers as $supplier): ?><option value="<?= e($supplier['MaNCC']) ?>" <?= ($filters['MaNCC'] ?? '') === $supplier['MaNCC'] ? 'selected' : '' ?>><?= e($supplier['TenNCC']) ?></option><?php endforeach; ?></select></div>
-            <div class="field"><label>M&#7863;t h&#224;ng</label><select name="MaHang"><option value="">T&#7845;t c&#7843; m&#7863;t h&#224;ng</option><?php foreach ($products as $product): ?><option value="<?= e($product['MaHang']) ?>" <?= ($filters['MaHang'] ?? '') === $product['MaHang'] ? 'selected' : '' ?>><?= e($product['MaHang'] . ' - ' . $product['TenHang']) ?></option><?php endforeach; ?></select></div>
             <div class="field"><label>Kho nh&#7853;n</label><select name="MaKho"><option value="">T&#7845;t c&#7843; kho</option><?php foreach ($warehouses as $item): ?><option value="<?= e($item['MaKho']) ?>" <?= ($filters['MaKho'] ?? '') === $item['MaKho'] ? 'selected' : '' ?>><?= e($item['TenKho']) ?></option><?php endforeach; ?></select></div>
             <div class="field"><label>T&#7915; ng&#224;y</label><input type="date" name="TuNgay" max="<?= e(date('Y-m-d')) ?>" value="<?= e($filters['TuNgay'] ?? '') ?>"></div>
             <div class="field"><label>&#272;&#7871;n ng&#224;y</label><input type="date" name="DenNgay" max="<?= e(date('Y-m-d')) ?>" value="<?= e($filters['DenNgay'] ?? '') ?>"></div>

@@ -125,7 +125,7 @@ class clsMPhieuNhap {
             $v=trim($filters[$key]??''); if($v!=='') {$sql.=" AND $col LIKE ?"; $types.='s'; $values[]='%'.$v.'%';}
         }
         if (!empty($filters['MaNCC'])) { $sql.=' AND ncc.MaNCC=?'; $types.='s'; $values[]=$filters['MaNCC']; }
-        foreach (['MaHang'=>'MaHang','MaKho'=>'MaKho'] as $key=>$column) {
+        foreach (['MaKho'=>'MaKho'] as $key=>$column) {
             $value=trim($filters[$key]??'');
             if($value!=='') {
                 $sql.=" AND EXISTS (SELECT 1 FROM ChiTietPhieuNhap ctf WHERE ctf.MaPhieuNhap=pn.MaPhieuNhap AND ctf.$column=?)";
@@ -152,9 +152,6 @@ class clsMPhieuNhap {
     }
     function getDanhSachNhaCungCap() {
         $p=new clsKetnoi();$conn=$p->moketnoi();$rs=$conn->query('SELECT DISTINCT ncc.MaNCC,ncc.TenNCC FROM NhaCungCap ncc JOIN DonNhapHang dn ON dn.MaNCC=ncc.MaNCC JOIN PhieuNhapKho pn ON pn.SoDonNhap=dn.SoDonNhap ORDER BY ncc.TenNCC');$rows=$rs->fetch_all(MYSQLI_ASSOC);$p->dongketnoi($conn);return $rows;
-    }
-    function getMatHangBaoCaoNhap() {
-        $p=new clsKetnoi();$conn=$p->moketnoi();$rows=$conn->query('SELECT MaHang,TenHang FROM HangHoa ORDER BY MaHang')->fetch_all(MYSQLI_ASSOC);$p->dongketnoi($conn);return $rows;
     }
     function getKhoBaoCaoNhap() {
         $p=new clsKetnoi();$conn=$p->moketnoi();$rows=$conn->query('SELECT MaKho,TenKho FROM Kho ORDER BY MaKho')->fetch_all(MYSQLI_ASSOC);$p->dongketnoi($conn);return $rows;
