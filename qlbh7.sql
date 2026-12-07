@@ -88,7 +88,8 @@ CREATE TABLE `chitietdonnhap` (
   `DangChoNhan` decimal(18,2) NOT NULL DEFAULT 0.00,
   `SoLuongDat` decimal(18,2) NOT NULL,
   `GiaDuKien` decimal(18,2) NOT NULL,
-  `ThanhTien` decimal(18,2) NOT NULL
+  `ThanhTien` decimal(18,2) NOT NULL,
+  `LyDoDat` varchar(255) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -809,40 +810,47 @@ COMMIT;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 
 
--- FIFO inventory lots and sales allocation
--- Run once against the qlbh7 database after backing up the database.
-ALTER TABLE DonBanHang
-    ADD COLUMN MaKho VARCHAR(20) NULL AFTER MaNhanVien,
-    ADD KEY IDX_DonBan_MaKho (MaKho),
-    ADD CONSTRAINT FK_DonBan_Kho FOREIGN KEY (MaKho) REFERENCES Kho(MaKho);
+-- UC6 demo records. Use the UC6 warehouses only for the report's sample cases.
+-- UC6-GOIY: H1 stock 50, awaiting 20; demand 100 -> suggestion 30.
+-- UC6-DUTON: H1 stock 50, awaiting 0; demand 40 -> suggestion 0.
+-- UC6-THIEU: H1 stock 10, awaiting 0; demand 20 and order 5 -> short by 5.
+SET NAMES utf8mb4;
+SET @uc06_owner_id = (
+    SELECT MIN(tk.MaTaiKhoan)
+    FROM TaiKhoan tk JOIN NhomQuyen nq USING (MaNhomQuyen)
+    WHERE nq.MaQuyen = 'CHUNPP' AND tk.TrangThai = 'Hoạt động'
+);
+START TRANSACTION;
 
-CREATE TABLE LoHangNhap (
-    MaLo BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    MaKho VARCHAR(20) NOT NULL,
-    MaHang VARCHAR(20) NOT NULL,
-    MaPhieuNhap VARCHAR(20) NULL,
-    NgayNhap DATE NOT NULL,
-    SoLuongNhap DECIMAL(18,2) NOT NULL,
-    SoLuongCon DECIMAL(18,2) NOT NULL,
-    Nguon VARCHAR(20) NOT NULL DEFAULT 'RECEIPT',
-    PRIMARY KEY (MaLo),
-    UNIQUE KEY UQ_LoHang_Phieu_Kho_Hang (MaPhieuNhap, MaKho, MaHang),
-    KEY IDX_LoHang_FIFO (MaKho, MaHang, SoLuongCon, NgayNhap, MaLo),
-    CONSTRAINT FK_LoHang_Kho FOREIGN KEY (MaKho) REFERENCES Kho(MaKho),
-    CONSTRAINT FK_LoHang_Hang FOREIGN KEY (MaHang) REFERENCES HangHoa(MaHang),
-    CONSTRAINT FK_LoHang_Phieu FOREIGN KEY (MaPhieuNhap) REFERENCES PhieuNhapKho(MaPhieuNhap)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO Kho (MaKho, TenKho, TrangThai) VALUES
+  ('UC6-GOIY', 'UC6 - Gợi ý đặt', 'Hoạt động'),
+  ('UC6-DUTON', 'UC6 - Đủ tồn kho', 'Hoạt động'),
+  ('UC6-THIEU', 'UC6 - Cảnh báo thiếu', 'Hoạt động')
+ON DUPLICATE KEY UPDATE TenKho = VALUES(TenKho), TrangThai = VALUES(TrangThai);
 
-CREATE TABLE XuatKhoLo (
-    SoDonHang VARCHAR(20) NOT NULL,
-    MaHang VARCHAR(20) NOT NULL,
-    MaLo BIGINT UNSIGNED NOT NULL,
-    SoLuong DECIMAL(18,2) NOT NULL,
-    PRIMARY KEY (SoDonHang, MaHang, MaLo),
-    KEY IDX_XuatKhoLo_MaLo (MaLo),
-    CONSTRAINT FK_XuatKhoLo_Don FOREIGN KEY (SoDonHang) REFERENCES DonBanHang(SoDonHang) ON DELETE CASCADE,
-    CONSTRAINT FK_XuatKhoLo_Lo FOREIGN KEY (MaLo) REFERENCES LoHangNhap(MaLo)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO TonKho (MaKho, MaHang, SoLuongTon) VALUES
+  ('UC6-GOIY', 'H1', 50),
+  ('UC6-DUTON', 'H1', 50),
+  ('UC6-THIEU', 'H1', 10)
+ON DUPLICATE KEY UPDATE SoLuongTon = VALUES(SoLuongTon);
+
+INSERT INTO DonNhapHang (
+    SoDonNhap, MaNCC, MaKhoDuKien, MaChuNPP, NgayLap, LoaiDon,
+    HinhThucThanhToan, ChietKhauPhanTram, ThueSuat, TongTienHang,
+    TienChietKhau, TienThue, TongTien, TrangThai
+) VALUES (
+    'UC6-MAU-CHO20', 'NCC01', 'UC6-GOIY', @uc06_owner_id, CURRENT_DATE, 'NP',
+    'Trả nợ', 0, 0, 2000000, 0, 0, 2000000, 'Chờ nhận hàng'
+) ON DUPLICATE KEY UPDATE SoDonNhap = VALUES(SoDonNhap);
+
+INSERT INTO ChiTietDonNhap (
+    SoDonNhap, MaHang, NhuCau, TonKhaDung, DangChoNhan,
+    SoLuongDat, GiaDuKien, ThanhTien
+) VALUES ('UC6-MAU-CHO20', 'H1', 70, 50, 0, 20, 100000, 2000000)
+ON DUPLICATE KEY UPDATE SoDonNhap = VALUES(SoDonNhap);
+
+SET @uc06_owner_id = NULL;
+COMMIT;
 
 -- Keep existing receipt batches, then classify any remaining unassigned stock as opening stock.
 INSERT INTO LoHangNhap (MaKho, MaHang, MaPhieuNhap, NgayNhap, SoLuongNhap, SoLuongCon, Nguon)
@@ -866,3 +874,52 @@ LEFT JOIN (
 ) r ON r.MaKho=t.MaKho AND r.MaHang=t.MaHang
 WHERE GREATEST(t.SoLuongTon - COALESCE(r.SoLuongDaNhap, 0), 0) > 0
   AND existing.MaLo IS NULL;
+
+-- Account permissions read by the application at sign-in.
+CREATE TABLE IF NOT EXISTS TaiKhoanQuyen (
+  MaTaiKhoan INT NOT NULL,
+  Quyen VARCHAR(10) NOT NULL,
+  PRIMARY KEY (MaTaiKhoan, Quyen),
+  CONSTRAINT FK_TaiKhoanQuyen_TaiKhoan FOREIGN KEY (MaTaiKhoan)
+    REFERENCES TaiKhoan (MaTaiKhoan) ON DELETE CASCADE,
+  CONSTRAINT CK_TaiKhoanQuyen_Quyen CHECK (Quyen IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Preserve current behavior for existing accounts; admins can narrow each user's access.
+INSERT IGNORE INTO TaiKhoanQuyen (MaTaiKhoan, Quyen)
+SELECT MaTaiKhoan, 'SELECT' FROM TaiKhoan;
+INSERT IGNORE INTO TaiKhoanQuyen (MaTaiKhoan, Quyen)
+SELECT MaTaiKhoan, 'INSERT' FROM TaiKhoan;
+INSERT IGNORE INTO TaiKhoanQuyen (MaTaiKhoan, Quyen)
+SELECT MaTaiKhoan, 'UPDATE' FROM TaiKhoan;
+INSERT IGNORE INTO TaiKhoanQuyen (MaTaiKhoan, Quyen)
+SELECT MaTaiKhoan, 'DELETE' FROM TaiKhoan;
+
+-- Stock baseline and journal used by purchase orders and inventory reports.
+CREATE TABLE MocTonKho (NgayKhoiTao DATE NOT NULL);
+INSERT INTO MocTonKho VALUES (CURRENT_DATE);
+CREATE TABLE NhatKyTonKho (
+    ID BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    MaKho VARCHAR(20) NOT NULL,
+    MaHang VARCHAR(20) NOT NULL,
+    NgayGhiNhan DATE NOT NULL,
+    BienDong DECIMAL(18,2) NOT NULL,
+    KhoiTao BOOLEAN NOT NULL DEFAULT FALSE,
+    INDEX (MaKho, MaHang, NgayGhiNhan)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO NhatKyTonKho(MaKho,MaHang,NgayGhiNhan,BienDong,KhoiTao)
+SELECT MaKho,MaHang,CURRENT_DATE,SoLuongTon,TRUE FROM TonKho WHERE SoLuongTon <> 0;
+
+CREATE TRIGGER TonKhoThem AFTER INSERT ON TonKho FOR EACH ROW
+INSERT INTO NhatKyTonKho(MaKho,MaHang,NgayGhiNhan,BienDong)
+SELECT NEW.MaKho,NEW.MaHang,CURRENT_DATE,NEW.SoLuongTon WHERE NEW.SoLuongTon <> 0;
+
+CREATE TRIGGER TonKhoSua AFTER UPDATE ON TonKho FOR EACH ROW
+INSERT INTO NhatKyTonKho(MaKho,MaHang,NgayGhiNhan,BienDong)
+SELECT NEW.MaKho,NEW.MaHang,CURRENT_DATE,NEW.SoLuongTon-OLD.SoLuongTon
+WHERE NEW.SoLuongTon <> OLD.SoLuongTon;
+
+CREATE TRIGGER TonKhoXoa AFTER DELETE ON TonKho FOR EACH ROW
+INSERT INTO NhatKyTonKho(MaKho,MaHang,NgayGhiNhan,BienDong)
+SELECT OLD.MaKho,OLD.MaHang,CURRENT_DATE,-OLD.SoLuongTon WHERE OLD.SoLuongTon <> 0;
+
