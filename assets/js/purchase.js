@@ -17,7 +17,6 @@
     const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
     const currency = value => number.format(value) + ' ₫';
     const round = value => Math.round((value + Number.EPSILON) * 100) / 100;
-    let savedDiscount = discount.readOnly ? discount.dataset.immediateDefault : discount.value;
 
     function updateTotals() {
         const goods = [...updateLine.values()].reduce((total, line) => total + line.amount(), 0);
@@ -181,12 +180,7 @@
         updateTotals();
     });
     payment.addEventListener('change', () => {
-        const canEditDiscount = payment.value === 'Trả ngay';
-        if (!canEditDiscount && !discount.readOnly) savedDiscount = discount.value;
-        if (canEditDiscount && discount.readOnly) discount.value = savedDiscount;
-        discount.readOnly = !canEditDiscount;
-        if (!canEditDiscount) discount.value = '0';
-        document.getElementById('dnDiscountNote').hidden = canEditDiscount;
+        discount.value = '0';
         updateTotals();
     });
     discount.addEventListener('input', updateTotals);
@@ -202,5 +196,5 @@
     if (rows.length > 0) rows.forEach(addLine);
     else if (!submitted) addLine();
     updateCatalogStatus();
-    payment.dispatchEvent(new Event('change'));
+    updateTotals();
 })();
