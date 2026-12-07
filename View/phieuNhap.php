@@ -20,7 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['uc_action'] ?? '') === 'sa
 }
 $orders = $c->layDuLieuDonNhapChoNhan();
 $receiptOrderNumbers = $c->layDanhSachSoDonNhapDaLap();
-$allReceipts = $c->timKiemPhieuNhap($hasReceiptSearch ? $_GET : []);
+$receiptDateError = (new clsMPhieuNhap())->validateDateFilters($hasReceiptSearch ? $_GET : []);
+$allReceipts = $receiptDateError === '' ? $c->timKiemPhieuNhap($hasReceiptSearch ? $_GET : []) : [];
 $preview = $c->taoMaPhieuPreview();
 $recentReceipts = $allReceipts;
 usort($recentReceipts, function ($a, $b) {
@@ -191,10 +192,11 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
         <input type="hidden" name="page" value="phieunhap"><input type="hidden" name="tim_kiem" value="1">
         <div class="field receipt-code-search"><label for="receiptCodeSearch">T&#236;m theo m&#227; phi&#7871;u</label><input id="receiptCodeSearch" name="MaPhieuNhap" value="<?= e($_GET['MaPhieuNhap'] ?? '') ?>" placeholder="Nh&#7853;p m&#227; phi&#7871;u nh&#7853;p" oninput="document.getElementById('pnOrderChoice').value=''"></div>
         <div class="field receipt-order-select"><label for="pnOrderChoice">Ch&#7885;n s&#7889; &#273;&#417;n nh&#7853;p</label><select id="pnOrderChoice" name="SoDonNhap" onchange="document.getElementById('receiptCodeSearch').value='';this.form.requestSubmit()"><option value="">T&#7845;t c&#7843; s&#7889; &#273;&#417;n</option><?php foreach ($receiptOrderNumbers as $orderNumber): ?><option value="<?= e($orderNumber) ?>" <?= ($_GET['SoDonNhap'] ?? '') === $orderNumber ? 'selected' : '' ?>><?= e($orderNumber) ?></option><?php endforeach; ?></select></div>
-        <div class="field"><label for="pnFromDate">T&#7915; ng&#224;y</label><input id="pnFromDate" type="date" name="TuNgay" value="<?= e($_GET['TuNgay'] ?? '') ?>"></div>
-        <div class="field"><label for="pnToDate">&#272;&#7871;n ng&#224;y</label><input id="pnToDate" type="date" name="DenNgay" value="<?= e($_GET['DenNgay'] ?? '') ?>"></div>
+        <div class="field"><label for="pnFromDate">T&#7915; ng&#224;y</label><input id="pnFromDate" type="date" name="TuNgay" max="<?= e(date('Y-m-d')) ?>" value="<?= e($_GET['TuNgay'] ?? '') ?>"></div>
+        <div class="field"><label for="pnToDate">&#272;&#7871;n ng&#224;y</label><input id="pnToDate" type="date" name="DenNgay" max="<?= e(date('Y-m-d')) ?>" value="<?= e($_GET['DenNgay'] ?? '') ?>"></div>
         <button class="btn btn-primary receipt-search-button">T&#236;m ki&#7871;m</button><a class="btn btn-light" href="index.php?page=phieunhap">X&#243;a l&#7885;c</a>
     </form>
+    <?php if ($receiptDateError !== ''): ?><div class="alert alert-error"><?= e($receiptDateError) ?></div><?php endif; ?>
     <?php if ($hasReceiptSearch && !empty($_GET['SoDonNhap'])): ?>
     <?php $supplierNames = array_values(array_unique(array_column($recentReceipts, 'TenNCC'))); $receiptCodes = array_column($recentReceipts, 'MaPhieuNhap'); ?>
     <div class="receipt-order-summary"><div><small>S&#7889; &#273;&#417;n nh&#7853;p</small><strong><?= e($_GET['SoDonNhap']) ?></strong></div><div><small>M&#227; phi&#7871;u nh&#7853;p</small><strong><?= $receiptCodes ? e(implode(', ', $receiptCodes)) : 'Kh&#244;ng c&#243; phi&#7871;u ph&#249; h&#7907;p' ?></strong></div><div><small>Nh&#224; cung c&#7845;p</small><strong><?= $supplierNames ? e(implode(', ', $supplierNames)) : 'Ch&#432;a c&#243; th&#244;ng tin' ?></strong></div></div>
@@ -228,7 +230,7 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
                     <td><?= !empty($p['NgayLap']) ? date('d/m/Y', strtotime($p['NgayLap'])) : '' ?></td>
                     <td><?= e($p['TenNCC'] ?? '') ?></td>
                     <td><?= number_format((float)($p['TotalAmt'] ?? 0), 0, ',', '.') ?> ₫</td>
-                    <td><span class="badge <?= bin2hex((string)($p['TrangThai'] ?? '')) === 'c490c3a32068e1bbb779' ? 'badge-red' : 'badge-green' ?>"><?= e($p['TrangThai'] ?? '') ?></span></td>
+                    <td><span class="badge <?= (string)($p['TrangThai'] ?? '') === 'Đã hủy' ? 'badge-red' : 'badge-green' ?>"><?= e($p['TrangThai'] ?? '') ?></span></td>
                     <td>
                         <button type="button" class="btn btn-light btn-sm" onclick="openPrint('<?= e($p['MaPhieuNhap']) ?>')">In</button>
                         <?php if (($p['TrangThai'] ?? '') === 'Đã duyệt'): ?>
@@ -625,8 +627,10 @@ const pnFromDate = document.getElementById('pnFromDate');
 const pnToDate = document.getElementById('pnToDate');
 function syncPnDateBounds() {
     if (pnFromDate && pnToDate) {
-        pnToDate.min = pnFromDate.value || '';
-        pnFromDate.max = pnToDate.value || '';
+        const today = <?= json_encode(date('Y-m-d')) ?>;
+        pnFromDate.max = pnToDate.value && pnToDate.value < today ? pnToDate.value : today;
+        pnToDate.min = pnFromDate.value && pnFromDate.value <= today ? pnFromDate.value : '';
+        pnToDate.max = today;
     }
 }
 pnFromDate?.addEventListener('change', syncPnDateBounds);

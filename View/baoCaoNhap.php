@@ -25,7 +25,7 @@ if ($selectedMonth !== '') {
 }
 foreach ($receipts as $item) {
     $status = trim((string)($item['TrangThai'] ?? 'Không rõ')) ?: 'Không rõ';
-    $cancelled = bin2hex($status) === 'c490c3a32068e1bbb779';
+    $cancelled = $status === 'Đã hủy';
     if ($cancelled) $cancelledCount++;
     else $totalValue += (float)($item['TotalAmt'] ?? 0);
     $date = (string)($item['NgayLap'] ?? '');
@@ -124,7 +124,7 @@ $xLabelStep = max(1, (int)ceil(max(1, $pointCount - 1) / 8));
     <div class="report-table-title"><h2>Chi ti&#7871;t danh s&#225;ch phi&#7871;u nh&#7853;p kho</h2><span><?= count($receipts) ?> phi&#7871;u</span></div>
     <div class="table-wrap report-table-wrap"><table><thead><tr><th>S&#7889; &#273;&#417;n h&#224;ng (OrderNo)</th><th>Lo&#7841;i &#273;&#417;n</th><th>Ng&#224;y l&#7853;p</th><th>Nh&#224; cung c&#7845;p</th><th class="text-right">T&#7893;ng thanh to&#225;n</th><th>Tr&#7841;ng th&#225;i</th><th>Chi ti&#7871;t</th></tr></thead><tbody>
     <?php if (!$receipts): ?><tr><td colspan="7" class="empty-state">Kh&#244;ng c&#243; phi&#7871;u nh&#7853;p ph&#249; h&#7907;p v&#7899;i b&#7897; l&#7885;c.</td></tr><?php else: foreach ($receipts as $item): ?>
-    <tr><td><strong class="text-blue"><?= e($item['SoDonNhap']) ?></strong></td><td><span class="report-order-type"><?= e($item['LoaiDon']) ?></span></td><td><?= e($item['NgayLap']) ?></td><td><?= e($item['TenNCC']) ?></td><td class="text-right report-total"><?= number_format((float)$item['TotalAmt'], 0, ',', '.') ?> &#8363;</td><td><span class="badge <?= bin2hex((string)($item['TrangThai'] ?? '')) === 'c490c3a32068e1bbb779' ? 'badge-red' : 'badge-green' ?>"><?= e($item['TrangThai']) ?></span></td><td><button type="button" class="btn btn-light btn-sm" onclick="showReceiptDetails('<?= e($item['MaPhieuNhap']) ?>')">Xem chi ti&#7871;t</button></td></tr>
+    <tr><td><strong class="text-blue"><?= e($item['SoDonNhap']) ?></strong></td><td><span class="report-order-type"><?= e($item['LoaiDon']) ?></span></td><td><?= e($item['NgayLap']) ?></td><td><?= e($item['TenNCC']) ?></td><td class="text-right report-total"><?= number_format((float)$item['TotalAmt'], 0, ',', '.') ?> &#8363;</td><td><span class="badge <?= (string)($item['TrangThai'] ?? '') === 'Đã hủy' ? 'badge-red' : 'badge-green' ?>"><?= e($item['TrangThai']) ?></span></td><td><button type="button" class="btn btn-light btn-sm" onclick="showReceiptDetails('<?= e($item['MaPhieuNhap']) ?>')">Xem chi ti&#7871;t</button></td></tr>
     <?php endforeach; endif; ?>
     </tbody></table></div>
     <?php endif; ?>

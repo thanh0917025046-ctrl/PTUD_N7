@@ -193,9 +193,15 @@ function dcStatusBadgeClass($status) {
         @media(max-width:1180px){.dc-search-bar{grid-template-columns:repeat(3,minmax(0,1fr))}}
         @media(max-width:760px){.dc-search-bar{grid-template-columns:1fr 1fr}.dc-detail-meta{grid-template-columns:1fr}}
         @media print{
-            body *{visibility:hidden}
-            #dcPrintArea, #dcPrintArea *{visibility:visible}
-            #dcPrintArea{position:fixed;inset:0;padding:24px;background:#fff}
+            @page{size:A4 portrait;margin:12mm}
+            html,body{width:100%;height:auto!important;margin:0!important;padding:0!important;background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+            body *{visibility:hidden!important}
+            #dcDetailModal{display:block!important;position:absolute!important;inset:0!important;padding:0!important;background:none!important}
+            #dcPrintArea,#dcPrintArea *{visibility:visible!important}
+            #dcPrintArea{position:static!important;width:100%!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
+            #dcPrintArea .table-wrap{overflow:visible!important}
+            #dcPrintArea table{width:100%!important;min-width:0!important;border-collapse:collapse}
+            #dcPrintArea tr{break-inside:avoid;page-break-inside:avoid}
             .no-print{display:none!important}
         }
     </style>
