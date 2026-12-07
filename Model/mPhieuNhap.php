@@ -93,7 +93,31 @@ class clsMPhieuNhap {
         $p->dongketnoi($conn);
         return $result;
     }
+    function validateDateFilters(array $filters): string {
+        $today = date('Y-m-d');
+        foreach (['TuNgay'=>'Từ ngày', 'DenNgay'=>'Đến ngày'] as $key=>$label) {
+            $raw = $filters[$key] ?? '';
+            if ($raw !== '' && !is_string($raw)) return $label . ' không hợp lệ.';
+            $value = trim(is_string($raw) ? $raw : '');
+            if ($value === '') continue;
+            $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            $errors = DateTimeImmutable::getLastErrors();
+            if (!$parsed || $parsed->format('Y-m-d') !== $value
+                || ($errors && ($errors['warning_count'] || $errors['error_count']))) {
+                return $label . ' không hợp lệ.';
+            }
+            if ($value > $today) return $label . ' không được lớn hơn hôm nay.';
+        }
+        $from = is_string($filters['TuNgay'] ?? null) ? trim($filters['TuNgay']) : '';
+        $to = is_string($filters['DenNgay'] ?? null) ? trim($filters['DenNgay']) : '';
+        if ($from !== '' && $to !== '' && $from > $to) {
+            return 'Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.';
+        }
+        return '';
+    }
+
     function timKiemPhieuNhap($filters = []) {
+        if ($this->validateDateFilters($filters) !== '') return [];
         $p = new clsKetnoi(); $conn = $p->moketnoi();
         $sql = "SELECT pn.MaPhieuNhap,pn.SoDonNhap,pn.LoaiDon,pn.NgayLap,pn.DiscAmt,pn.PromAmt,pn.ComAmt,pn.TaxAmt,pn.TotalAmt,pn.TrangThai,ncc.MaNCC,ncc.TenNCC,k.MaKho,k.TenKho FROM PhieuNhapKho pn JOIN DonNhapHang dn ON dn.SoDonNhap=pn.SoDonNhap JOIN NhaCungCap ncc ON ncc.MaNCC=dn.MaNCC JOIN Kho k ON k.MaKho=dn.MaKhoDuKien WHERE 1=1";
         $types=''; $values=[];
@@ -101,6 +125,13 @@ class clsMPhieuNhap {
             $v=trim($filters[$key]??''); if($v!=='') {$sql.=" AND $col LIKE ?"; $types.='s'; $values[]='%'.$v.'%';}
         }
         if (!empty($filters['MaNCC'])) { $sql.=' AND ncc.MaNCC=?'; $types.='s'; $values[]=$filters['MaNCC']; }
+        foreach (['MaHang'=>'MaHang','MaKho'=>'MaKho'] as $key=>$column) {
+            $value=trim($filters[$key]??'');
+            if($value!=='') {
+                $sql.=" AND EXISTS (SELECT 1 FROM ChiTietPhieuNhap ctf WHERE ctf.MaPhieuNhap=pn.MaPhieuNhap AND ctf.$column=?)";
+                $types.='s'; $values[]=$value;
+            }
+        }
         $day=trim($filters['Ngay']??'');
         if($day!=='' && preg_match('/^\d{4}-\d{2}-\d{2}$/',$day)){$sql.=' AND pn.NgayLap=?';$types.='s';$values[]=$day;}
         $month=trim($filters['Thang']??'');
@@ -121,6 +152,12 @@ class clsMPhieuNhap {
     }
     function getDanhSachNhaCungCap() {
         $p=new clsKetnoi();$conn=$p->moketnoi();$rs=$conn->query('SELECT DISTINCT ncc.MaNCC,ncc.TenNCC FROM NhaCungCap ncc JOIN DonNhapHang dn ON dn.MaNCC=ncc.MaNCC JOIN PhieuNhapKho pn ON pn.SoDonNhap=dn.SoDonNhap ORDER BY ncc.TenNCC');$rows=$rs->fetch_all(MYSQLI_ASSOC);$p->dongketnoi($conn);return $rows;
+    }
+    function getMatHangBaoCaoNhap() {
+        $p=new clsKetnoi();$conn=$p->moketnoi();$rows=$conn->query('SELECT MaHang,TenHang FROM HangHoa ORDER BY MaHang')->fetch_all(MYSQLI_ASSOC);$p->dongketnoi($conn);return $rows;
+    }
+    function getKhoBaoCaoNhap() {
+        $p=new clsKetnoi();$conn=$p->moketnoi();$rows=$conn->query('SELECT MaKho,TenKho FROM Kho ORDER BY MaKho')->fetch_all(MYSQLI_ASSOC);$p->dongketnoi($conn);return $rows;
     }
     function getDanhSachSoDonNhapDaLap() {
         $p=new clsKetnoi();$conn=$p->moketnoi();$rows=$conn->query('SELECT DISTINCT SoDonNhap FROM PhieuNhapKho ORDER BY SoDonNhap DESC')->fetch_all(MYSQLI_ASSOC);$p->dongketnoi($conn);return array_column($rows,'SoDonNhap');

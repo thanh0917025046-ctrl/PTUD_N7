@@ -11,6 +11,7 @@ $reportShown = false;
 $detailSummary = null;
 $detailRows = [];
 $detailCloseUrl = '';
+$detailReportUrl = '';
 try {
     $db = (new clsKetnoi())->moketnoi();
     $user = (int)$_SESSION['user_id'];
@@ -55,6 +56,7 @@ try {
                 if ($row[0] === $detailProduct && $row[8] === $detailWarehouse) {
                     $detailSummary = array_slice($row, 0, count(BaoCaoTon::HEADERS));
                     $detailRows = (new BaoCaoTon($db))->movementDetails($from, $to, $detailWarehouse, $detailProduct);
+                    $detailReportUrl = 'index.php?' . http_build_query(['page'=>'baocaonhap','xem_bao_cao'=>1,'MaHang'=>$detailProduct,'MaKho'=>$detailWarehouse,'TuNgay'=>$from,'DenNgay'=>$to]);
                     break;
                 }
             }
@@ -94,6 +96,7 @@ try {
         <?php if ($detailRows): ?><div class="table-wrap"><table><thead><tr><th>Ngày</th><th>Loại giao dịch</th><th class="text-right">Số lượng</th></tr></thead>
             <tbody><?php foreach ($detailRows as $movement): ?><tr><td><?=e(date('d/m/Y', strtotime($movement['NgayGhiNhan'])))?></td><td><span class="badge <?=$movement['Loai']==='Nhập'?'badge-green':'badge-orange'?>"><?=e($movement['Loai'])?></span></td><td class="text-right"><?=e(number_format((float)$movement['SoLuong'], 2, ',', '.'))?></td></tr><?php endforeach; ?></tbody></table></div>
         <?php else: ?><div class="alert alert-info">Không có phát sinh nhập hoặc xuất trong khoảng ngày đã chọn.</div><?php endif; ?>
+        <?php if ($detailReportUrl !== ''): ?><div style="display:flex;justify-content:flex-end;margin-top:16px"><a class="btn btn-primary" href="<?=e($detailReportUrl)?>">Xem phiếu nhập liên quan</a></div><?php endif; ?>
     </section>
 </div>
 <?php endif; ?>

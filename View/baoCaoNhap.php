@@ -4,9 +4,13 @@ $c = new clsCPhieuNhap();
 $filters = $_GET;
 $exportFilters = $filters;
 unset($exportFilters['page'], $exportFilters['export'], $exportFilters['xem_bao_cao']);
-$hasReport = isset($_GET['xem_bao_cao']);
-$receipts = $hasReport ? $c->timKiemPhieuNhap($filters) : [];
-$suppliers = (new clsMPhieuNhap())->getDanhSachNhaCungCap();
+$hasReport = true;
+$receiptModel = new clsMPhieuNhap();
+$dateFilterError = $receiptModel->validateDateFilters($filters);
+$receipts = $hasReport && $dateFilterError === '' ? $c->timKiemPhieuNhap($filters) : [];
+$suppliers = $receiptModel->getDanhSachNhaCungCap();
+$products = $receiptModel->getMatHangBaoCaoNhap();
+$warehouses = $receiptModel->getKhoBaoCaoNhap();
 $months = [];
 foreach ($c->layDanhSachThangNhap() as $month) $months[$month] = date('m/Y', strtotime($month . '-01'));
 $totalValue = 0;
@@ -73,15 +77,20 @@ $cancelledLine = implode(' ', array_map(static fn($p) => number_format($p['x'], 
 $xLabelStep = max(1, (int)ceil(max(1, $pointCount - 1) / 8));
 ?>
 <div class="report-page">
-    <header class="report-heading"><span class="report-kicker">QUAN LY KHO</span><h1>B&#225;o c&#225;o danh s&#225;ch nh&#7853;p kho</h1><p>Theo d&#245;i phi&#7871;u nh&#7853;p theo th&#225;ng v&#224; nh&#224; cung c&#7845;p.</p></header>
+    <header class="report-heading"><span class="report-kicker">QUAN LY KHO</span><h1>B&#225;o c&#225;o danh s&#225;ch nh&#7853;p kho</h1><p>Danh s&#225;ch t&#7921; hi&#7875;n th&#7883;; c&#243; th&#7875; l&#7885;c theo th&#7901;i gian, nh&#224; cung c&#7845;p, m&#7863;t h&#224;ng v&#224; kho nh&#7853;n.</p></header>
     <section class="card report-filter-card">
         <form method="get" class="report-filters">
             <input type="hidden" name="page" value="baocaonhap"><input type="hidden" name="xem_bao_cao" value="1">
             <div class="field"><label>Th&#225;ng</label><select name="Thang"><option value="">T&#7845;t c&#7843; c&#225;c th&#225;ng</option><?php foreach ($months as $key=>$label): ?><option value="<?= e($key) ?>" <?= ($filters['Thang'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
             <div class="field"><label>Nh&#224; cung c&#7845;p</label><select name="MaNCC"><option value="">T&#7845;t c&#7843; nh&#224; cung c&#7845;p</option><?php foreach ($suppliers as $supplier): ?><option value="<?= e($supplier['MaNCC']) ?>" <?= ($filters['MaNCC'] ?? '') === $supplier['MaNCC'] ? 'selected' : '' ?>><?= e($supplier['TenNCC']) ?></option><?php endforeach; ?></select></div>
+            <div class="field"><label>M&#7863;t h&#224;ng</label><select name="MaHang"><option value="">T&#7845;t c&#7843; m&#7863;t h&#224;ng</option><?php foreach ($products as $product): ?><option value="<?= e($product['MaHang']) ?>" <?= ($filters['MaHang'] ?? '') === $product['MaHang'] ? 'selected' : '' ?>><?= e($product['MaHang'] . ' - ' . $product['TenHang']) ?></option><?php endforeach; ?></select></div>
+            <div class="field"><label>Kho nh&#7853;n</label><select name="MaKho"><option value="">T&#7845;t c&#7843; kho</option><?php foreach ($warehouses as $item): ?><option value="<?= e($item['MaKho']) ?>" <?= ($filters['MaKho'] ?? '') === $item['MaKho'] ? 'selected' : '' ?>><?= e($item['TenKho']) ?></option><?php endforeach; ?></select></div>
+            <div class="field"><label>T&#7915; ng&#224;y</label><input type="date" name="TuNgay" max="<?= e(date('Y-m-d')) ?>" value="<?= e($filters['TuNgay'] ?? '') ?>"></div>
+            <div class="field"><label>&#272;&#7871;n ng&#224;y</label><input type="date" name="DenNgay" max="<?= e(date('Y-m-d')) ?>" value="<?= e($filters['DenNgay'] ?? '') ?>"></div>
             <div class="report-actions"><button class="btn btn-primary">Xem b&#225;o c&#225;o</button><a class="btn btn-light" href="index.php?page=baocaonhap">X&#243;a l&#7885;c</a></div>
         </form>
     </section>
+    <?php if ($dateFilterError !== ''): ?><div class="alert alert-error"><?= e($dateFilterError) ?></div><?php endif; ?>
     <?php if (!$hasReport): ?>
     <section class="report-placeholder"><span class="report-placeholder-icon">&#9638;</span><h2>Ch&#7885;n b&#7897; l&#7885;c &#273;&#7875; xem b&#225;o c&#225;o</h2><p>Ch&#7885;n th&#225;ng ho&#7863;c nh&#224; cung c&#7845;p, sau &#273;&#243; b&#7845;m <b>Xem b&#225;o c&#225;o</b>.</p></section>
     <?php else: ?>
@@ -137,6 +146,8 @@ function showReceiptDetails(code){
 }
 function closeReceiptDetails(){document.getElementById('receiptDetailModal').classList.remove('show');document.body.classList.remove('modal-open');document.body.style.overflow=''}
 document.getElementById('receiptDetailModal').addEventListener('click',event=>{if(event.target.id==='receiptDetailModal')closeReceiptDetails()});document.addEventListener('keydown',event=>{if(event.key==='Escape')closeReceiptDetails()});
+const receiptFrom=document.querySelector('input[name="TuNgay"]'),receiptTo=document.querySelector('input[name="DenNgay"]');
+if(receiptFrom&&receiptTo){const today=<?= json_encode(date('Y-m-d')) ?>;const syncReceiptDateLimits=()=>{receiptFrom.max=receiptTo.value||today;receiptTo.min=receiptFrom.value||'';receiptTo.max=today};receiptFrom.addEventListener('change',syncReceiptDateLimits);receiptTo.addEventListener('change',syncReceiptDateLimits);syncReceiptDateLimits()}
 </script>
 <style>
 .report-heading{margin:0 0 20px}.report-kicker{display:block;color:#64748b;font-size:11px;font-weight:800;letter-spacing:.12em;margin-bottom:8px}.report-heading h1{font-size:24px;color:#0f172a;margin-bottom:6px}.report-heading p{color:#64748b;font-size:13px}.report-filter-card{padding:18px 22px}.report-filters{display:grid;grid-template-columns:minmax(150px,1fr) minmax(220px,1.3fr) auto;gap:16px;align-items:end}.report-actions{display:flex;gap:8px}.report-placeholder{min-height:280px;background:#fff;border:1px dashed #cbd5e1;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#64748b;padding:30px}.report-placeholder-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#eff6ff;color:#2563eb;font-size:27px;margin-bottom:16px}.report-placeholder h2{font-size:17px;color:#1e293b;margin-bottom:7px}.report-placeholder p{font-size:13px}.report-toolbar{display:flex;align-items:center;justify-content:space-between;margin:22px 0 14px;font-size:14px;color:#334155}.report-toolbar>div{display:flex;gap:8px}.report-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:24px}.report-stat{border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 2px 8px rgba(15,23,42,.03)}.report-stat span{font-size:10px;letter-spacing:.04em;color:#64748b;text-transform:uppercase;font-weight:800}.report-stat strong{display:block;font-size:24px;color:#0f172a;margin-top:8px}.report-stat .report-blue{color:#2563eb}.report-stat .report-red{color:#dc2626}.report-chart-card{border:1px solid #e2e8f0;background:#fff;border-radius:12px;padding:20px 22px;margin:0 0 24px;box-shadow:0 2px 8px rgba(15,23,42,.03)}.report-chart-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:15px}.report-chart-heading h2{font-size:15px;color:#0f172a;margin:0 0 5px}.report-chart-heading p,.report-chart-heading>span{font-size:12px;color:#64748b}.report-chart-layout{display:flex;align-items:center;justify-content:center;gap:clamp(24px,8vw,100px);padding:8px 0}.report-pie{width:min(260px,45vw);height:auto;filter:drop-shadow(0 3px 8px rgba(15,23,42,.12))}.report-chart-legend{list-style:none;display:flex;flex-direction:column;gap:12px;min-width:min(280px,100%)}.report-chart-legend li,.report-legend-label{display:flex;align-items:center}.report-chart-legend li{justify-content:space-between;gap:20px;border-bottom:1px solid #f1f5f9;padding-bottom:9px;color:#334155;font-size:13px}.report-chart-legend li:last-child{border-bottom:0}.report-legend-label{gap:9px}.report-legend-label i{width:12px;height:12px;border-radius:3px;display:inline-block;flex:0 0 auto}.report-chart-legend strong{white-space:nowrap}.report-chart-legend small{font-weight:500;color:#64748b}.report-chart-empty{padding:35px 10px;text-align:center;color:#64748b;background:#f8fafc;border-radius:9px}.report-table-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px}.report-table-title h2{font-size:15px;color:#0f172a}.report-table-title span{font-size:12px;color:#64748b}.report-table-wrap table{min-width:760px}.report-table-wrap th{font-size:10px}.report-table-wrap td{padding:13px 12px}.report-order-type{display:inline-block;background:#f1f5f9;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:800;color:#475569}.report-total{font-weight:800;color:#0f172a}@media(max-width:850px){.report-filters{grid-template-columns:1fr}.report-actions{flex-wrap:wrap}.report-stats{grid-template-columns:1fr}}@media(max-width:600px){.report-chart-layout{flex-direction:column;gap:20px}.report-pie{width:min(240px,70vw)}.report-chart-legend{width:100%}}@media print{.sidebar,.topbar,.report-filter-card,.report-toolbar .btn{display:none!important}.main{margin:0!important;width:100%!important}.content{padding:0!important}.report-stat,.report-chart-card{box-shadow:none;break-inside:avoid}}

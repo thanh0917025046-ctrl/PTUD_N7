@@ -228,7 +228,7 @@ foreach (array_keys($_POST['MaHang'] ?? []) as $i) {
                     <td><?= !empty($p['NgayLap']) ? date('d/m/Y', strtotime($p['NgayLap'])) : '' ?></td>
                     <td><?= e($p['TenNCC'] ?? '') ?></td>
                     <td><?= number_format((float)($p['TotalAmt'] ?? 0), 0, ',', '.') ?> ₫</td>
-                    <td><span class="badge badge-green"><?= e($p['TrangThai'] ?? '') ?></span></td>
+                    <td><span class="badge <?= bin2hex((string)($p['TrangThai'] ?? '')) === 'c490c3a32068e1bbb779' ? 'badge-red' : 'badge-green' ?>"><?= e($p['TrangThai'] ?? '') ?></span></td>
                     <td>
                         <button type="button" class="btn btn-light btn-sm" onclick="openPrint('<?= e($p['MaPhieuNhap']) ?>')">In</button>
                         <?php if (($p['TrangThai'] ?? '') === 'Đã duyệt'): ?>
