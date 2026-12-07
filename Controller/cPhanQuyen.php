@@ -4,6 +4,12 @@ include_once __DIR__ . '/../Model/mPhanQuyen.php';
 class clsCPhanQuyen {
     function layTaiKhoan() { return (new clsMPhanQuyen())->getTaiKhoan(); }
     function layNhomQuyen() { return (new clsMPhanQuyen())->getNhomQuyen(); }
+    function layQuyenThaoTac($accountId) { return (new clsMPhanQuyen())->getCrudPermissions((int)$accountId); }
+    function capNhatQuyenThaoTac($data) {
+        $id=(int)($data['MaTaiKhoan']??0);$permissions=$data['QuyenThaoTac']??[];
+        if(!is_array($permissions))$permissions=[];
+        return (new clsMPhanQuyen())->saveCrudPermissions($id,$permissions);
+    }
     function capNhatQuyen($data) {
         $maTK = (int)($data['MaTaiKhoan'] ?? 0);
         $maNQ = (int)($data['MaNhomQuyen'] ?? 0);

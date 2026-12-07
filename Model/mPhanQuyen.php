@@ -2,6 +2,23 @@
 include_once __DIR__ . '/mKetnoi.php';
 
 class clsMPhanQuyen {
+    function getCrudPermissions($accountId){
+        $p=new clsKetnoi();$c=$p->moketnoi();
+        $stmt=$c->prepare('SELECT Quyen FROM TaiKhoanQuyen WHERE MaTaiKhoan=?');$stmt->bind_param('i',$accountId);$stmt->execute();
+        $rows=$stmt->get_result()->fetch_all(MYSQLI_ASSOC);$stmt->close();$p->dongketnoi($c);
+        return array_column($rows,'Quyen');
+    }
+    function saveCrudPermissions($accountId,$permissions){
+        $valid=['SELECT','INSERT','UPDATE','DELETE'];$permissions=array_values(array_unique(array_intersect($valid,$permissions)));
+        $p=new clsKetnoi();$c=null;
+        try{$c=$p->moketnoi();$c->begin_transaction();
+            $stmt=$c->prepare('SELECT MaTaiKhoan FROM TaiKhoan WHERE MaTaiKhoan=? FOR UPDATE');$stmt->bind_param('i',$accountId);$stmt->execute();
+            if(!$stmt->get_result()->fetch_assoc())throw new Exception('Tài khoản không tồn tại.');$stmt->close();
+            $stmt=$c->prepare('DELETE FROM TaiKhoanQuyen WHERE MaTaiKhoan=?');$stmt->bind_param('i',$accountId);$stmt->execute();$stmt->close();
+            if($permissions){$stmt=$c->prepare('INSERT INTO TaiKhoanQuyen(MaTaiKhoan,Quyen) VALUES(?,?)');foreach($permissions as $permission){$stmt->bind_param('is',$accountId,$permission);$stmt->execute();}$stmt->close();}
+            $c->commit();$p->dongketnoi($c);return ['ok'=>true,'message'=>'Đã cập nhật quyền thao tác cho tài khoản.'];
+        }catch(Throwable $e){if($c){try{$c->rollback();}catch(Throwable $ignore){}$p->dongketnoi($c);}return ['ok'=>false,'message'=>'Cập nhật quyền thất bại. '.$e->getMessage()];}
+    }
     function getTaiKhoan(){
         $p=new clsKetnoi();$c=$p->moketnoi();$r=$c->query("SELECT tk.MaTaiKhoan,tk.TenDangNhap,tk.HoTen,tk.MaNhomQuyen,tk.TrangThai,nq.MaQuyen,nq.TenNhomQuyen FROM TaiKhoan tk JOIN NhomQuyen nq ON nq.MaNhomQuyen=tk.MaNhomQuyen ORDER BY tk.MaTaiKhoan")->fetch_all(MYSQLI_ASSOC);$p->dongketnoi($c);return $r;
     }
@@ -22,7 +39,7 @@ class clsMPhanQuyen {
     function searchAccounts($filters = []) {
         $p=new clsKetnoi();$c=$p->moketnoi();
         $q=trim((string)($filters['q']??''));$role=(int)($filters['role']??0);$status=(string)($filters['status']??'');
-        $sql="SELECT tk.MaTaiKhoan,tk.TenDangNhap,tk.HoTen,tk.MaNhomQuyen,tk.TrangThai,tk.Mota,nq.MaQuyen,nq.TenNhomQuyen FROM TaiKhoan tk JOIN NhomQuyen nq ON nq.MaNhomQuyen=tk.MaNhomQuyen WHERE (?='' OR tk.TenDangNhap LIKE CONCAT('%',?,'%') OR tk.HoTen LIKE CONCAT('%',?,'%')) AND (?=0 OR tk.MaNhomQuyen=?) AND (?='' OR tk.TrangThai=?) ORDER BY tk.MaTaiKhoan";
+        $sql="SELECT tk.MaTaiKhoan,tk.TenDangNhap,tk.HoTen,tk.MaNhomQuyen,tk.TrangThai,tk.Mota,nq.MaQuyen,nq.TenNhomQuyen,(SELECT GROUP_CONCAT(tq.Quyen ORDER BY FIELD(tq.Quyen,'SELECT','INSERT','UPDATE','DELETE') SEPARATOR ', ') FROM TaiKhoanQuyen tq WHERE tq.MaTaiKhoan=tk.MaTaiKhoan) AS QuyenThaoTac FROM TaiKhoan tk JOIN NhomQuyen nq ON nq.MaNhomQuyen=tk.MaNhomQuyen WHERE (?='' OR tk.TenDangNhap LIKE CONCAT('%',?,'%') OR tk.HoTen LIKE CONCAT('%',?,'%')) AND (?=0 OR tk.MaNhomQuyen=?) AND (?='' OR tk.TrangThai=?) ORDER BY tk.MaTaiKhoan";
         $stmt=$c->prepare($sql);$stmt->bind_param('sssiiss',$q,$q,$q,$role,$role,$status,$status);$stmt->execute();$r=$stmt->get_result()->fetch_all(MYSQLI_ASSOC);$stmt->close();$p->dongketnoi($c);return $r;
     }
 

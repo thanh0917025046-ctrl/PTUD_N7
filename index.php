@@ -140,6 +140,30 @@ if (isset($tabByPage[$page]) && !isset($_GET['tab'])) {
 
 $route = $routes[$page];
 $authorized = in_array($_SESSION['role_code'], $route['roles'], true);
+$crudPermissions = [];
+if ($authorized) {
+    include_once __DIR__ . '/Model/mPhanQuyen.php';
+    $crudPermissions = (new clsMPhanQuyen())->getCrudPermissions((int)$_SESSION['user_id']);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $action = strtolower((string)($_POST['uc_action'] ?? $_POST['action'] ?? ''));
+        $requiredPermission = null;
+        if ($page === 'chitietdonban') {
+            $mode = strtolower((string)($_GET['mode'] ?? ''));
+            $requiredPermission = in_array($mode, ['cancel', 'delete'], true) ? 'DELETE' : ($mode === 'edit' ? 'UPDATE' : null);
+        } elseif ($page === 'themkhachhang') {
+            $requiredPermission = 'INSERT';
+        } elseif (in_array($action, ['delete', 'delete_account', 'delete_category'], true) || preg_match('/^(remove|cancel|huy)/', $action)) {
+            $requiredPermission = 'DELETE';
+        } elseif (in_array($action, ['add', 'add_category', 'create_account', 'save_don_ban', 'save_phieu_nhap', 'save_purchase', 'save_transfer'], true)) {
+            $requiredPermission = 'INSERT';
+        } elseif (in_array($action, ['edit', 'edit_account', 'edit_category', 'edit_phieu_nhap', 'edit_transfer', 'update_permissions', 'toggle_account', 'toggle_status', 'pay_invoice', 'confirm_receive'], true)) {
+            $requiredPermission = 'UPDATE';
+        }
+        if ($requiredPermission === null || !in_array($requiredPermission, $crudPermissions, true)) $authorized = false;
+    } elseif (!in_array('SELECT', $crudPermissions, true)) {
+        $authorized = false;
+    }
+}
 
 if ($page === 'baocaonhap' && $authorized && ($_GET['export'] ?? '') === 'xlsx') {
     require_once __DIR__ . '/Model/mPhieuNhap.php';
@@ -312,8 +336,9 @@ if ($page === 'taikhoan' && $authorized && ($_GET['export'] ?? '') === 'csv') {
     $rows=(new clsCPhanQuyen())->danhSachTaiKhoan($_GET);
     header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="bao-cao-danh-sach-tai-khoan.csv"');
     $out=fopen('php://output','w');fwrite($out,"\xEF\xBB\xBF");
-    fputcsv($out,['Báo cáo danh sách tài khoản',count($rows)]);fputcsv($out,['ID','Tên đăng nhập','Họ tên','Nhóm quyền','Mã quyền','Trạng thái','Mô tả']);
-    foreach($rows as $a)fputcsv($out,[$a['MaTaiKhoan'],$a['TenDangNhap'],$a['HoTen'],$a['TenNhomQuyen'],$a['MaQuyen'],$a['TrangThai'],$a['Mota']]);fclose($out);exit;
+    fputcsv($out,['ID','Tên đăng nhập','Họ tên','Nhóm quyền','Mã quyền','Quyền thao tác','Trạng thái','Mô tả']);
+    foreach($rows as $a) fputcsv($out,[$a['MaTaiKhoan'],$a['TenDangNhap'],$a['HoTen'],$a['TenNhomQuyen'],$a['MaQuyen'],$a['QuyenThaoTac']??'',$a['TrangThai'],$a['Mota']]);
+    fclose($out); exit;
 }
 ob_start();
 
@@ -351,7 +376,7 @@ $flash = getFlash();
 
         <nav class="nav">
             <?php foreach ($routes as $key => $item): ?>
-                <?php if (empty($item['hidden']) && in_array($_SESSION['role_code'], $item['roles'], true)): ?>
+                <?php if (empty($item['hidden']) && in_array($_SESSION['role_code'], $item['roles'], true) && in_array('SELECT', $crudPermissions, true)): ?>
                     <a class="nav-link <?= ($page === $key || ($key === 'donban' && in_array($page,['chitietdonban','themkhachhang'],true))) ? 'active' : '' ?>" href="?page=<?= e($key) ?>">
                         <span><?= e($item['icon']) ?></span>
                         <?= e($item['title']) ?>
