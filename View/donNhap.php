@@ -50,7 +50,7 @@ if (isset($_SESSION['purchase_requests'][$requestKey])) {
 <?php
 $showPurchaseForm = ($_GET['mode'] ?? '') !== 'list' || $_SERVER['REQUEST_METHOD'] === 'POST';
 $isImmediatePayment = ($_POST['HinhThucThanhToan'] ?? '') === 'Trả ngay';
-$defaultImmediateDiscount = 5;
+$defaultImmediateDiscount = 0;
 ?>
 <?php if ($showPurchaseForm): ?>
 <form method="post" id="frmPurchase"><input type="hidden" name="uc_action" value="save_purchase"><input type="hidden" name="RequestKey" value="<?=e($requestKey)?>">
