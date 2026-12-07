@@ -23,7 +23,7 @@ if (!isset($_SESSION['user_id'])) {
 
 $routes = [
     'nhanvien' => ['title' => 'Quản lý nhân viên', 'file' => 'nhanVien.php', 'roles' => ['CHUNPP'], 'icon' => '◉'],
-    'baocaoton' => ['title' => 'Báo cáo tồn kho', 'file' => 'baoCaoTon.php', 'roles' => ['CHUNPP'], 'icon' => '▤'],
+    'baocaoton' => ['title' => 'Báo cáo tồn kho', 'file' => 'baoCaoTon.php', 'roles' => ['CHUNPP','THUKHO'], 'icon' => '▤'],
     'phieunhap' => [
         'title' => 'Lập Phiếu Nhập Kho',
         'file' => 'phieuNhap.php',
@@ -111,6 +111,11 @@ $routes = [
         'icon' => '♙'
     ],
 ];
+
+// Admin chỉ quản lý quyền người dùng và tài khoản.
+if ($_SESSION['role_code'] === 'ADMIN') {
+    $routes = array_intersect_key($routes, array_flip(['phanquyen', 'taikhoan']));
+}
 
 function defaultPageForRole($role) {
     return match ($role) {
