@@ -157,9 +157,9 @@ class clsMPhieuNhap {
             if($statusHex!=='c490c3a320647579e1bb8774')throw new Exception('Only approved receipts can be cancelled.');
             $s=$conn->prepare('SELECT COUNT(*) AS c FROM XuatKhoLo x JOIN LoHangNhap l ON l.MaLo=x.MaLo WHERE l.MaPhieuNhap=?');$s->bind_param('s',$code);$s->execute();$used=(int)$s->get_result()->fetch_assoc()['c'];$s->close();
             if($used>0)throw new Exception('Cannot cancel: goods from this receipt have already been sold.');
-            $s=$conn->prepare('SELECT MaKho,MaHang,SoLuongNhap FROM ChiTietPhieuNhap WHERE MaPhieuNhap=? FOR UPDATE');$s->bind_param('s',$code);$s->execute();$rows=$s->get_result()->fetch_all(MYSQLI_ASSOC);$s->close();
+            $s=$conn->prepare('SELECT MaKho,MaHang,SoLuongNhap,SlProm FROM ChiTietPhieuNhap WHERE MaPhieuNhap=? FOR UPDATE');$s->bind_param('s',$code);$s->execute();$rows=$s->get_result()->fetch_all(MYSQLI_ASSOC);$s->close();
             if(!$rows)throw new Exception('The receipt has no detail lines.');
-            foreach($rows as $row)$this->applyReceiptStockDelta($conn,$code,$header['NgayLap'],$row['MaKho'],$row['MaHang'],-(float)$row['SoLuongNhap']);
+            foreach($rows as $row)$this->applyReceiptStockDelta($conn,$code,$header['NgayLap'],$row['MaKho'],$row['MaHang'],-((float)$row['SoLuongNhap']+(float)$row['SlProm']));
             $s=$conn->prepare('UPDATE PhieuNhapKho SET TrangThai=CONVERT(0xC490C3A32068E1BBB779 USING utf8mb4) WHERE MaPhieuNhap=?');$s->bind_param('s',$code);$s->execute();$s->close();
             $this->refreshOrderStatus($conn,$header['SoDonNhap']);$conn->commit();$p->dongketnoi($conn);
             return ['ok'=>true,'message'=>'Receipt '.$code.' cancelled; stock and remaining lot quantities were reversed.'];
@@ -187,7 +187,7 @@ class clsMPhieuNhap {
                 $row['SoLuongNhap']=(float)($row['SoLuongNhap']??0);$row['GiaNhap']=(float)($row['GiaNhap']??0);
                 $row['SlProm']=(float)($row['SlProm']??0);$row['AmtProm']=(float)($row['AmtProm']??0);$row['TaxAmt']=(float)($row['TaxAmt']??0);
                 if($row['MaHang']===''||isset($seen[$row['MaHang']]))throw new Exception('A product is missing or duplicated.');$seen[$row['MaHang']]=true;
-                if($row['SoLuongNhap']<=0||floor($row['SoLuongNhap'])!=$row['SoLuongNhap']||$row['GiaNhap']<=0||$row['SlProm']<0||$row['AmtProm']<0||$row['TaxAmt']<0)throw new Exception('Receipt quantity must be a positive whole number; price must be positive and promotion/tax values cannot be negative.');
+                if($row['SoLuongNhap']<=0||floor($row['SoLuongNhap'])!=$row['SoLuongNhap']||$row['GiaNhap']<=0||$row['SlProm']<0||floor($row['SlProm'])!=$row['SlProm']||$row['AmtProm']<0||$row['TaxAmt']<0)throw new Exception('Receipt and gift quantities must be whole numbers; receipt quantity and price must be positive, and promotion/tax values cannot be negative.');
                 if($row['MaKho']!==$expectedWarehouse)throw new Exception('Receipt warehouse must match the referenced order.');
                 $orderDetail->bind_param('ss',$header['SoDonNhap'],$row['MaHang']);$orderDetail->execute();$ordered=$orderDetail->get_result()->fetch_assoc();
                 if(!$ordered)throw new Exception('Product '.$row['MaHang'].' is not in the referenced order.');
@@ -198,7 +198,7 @@ class clsMPhieuNhap {
             $orderDetail->close();$otherReceipts->close();
             $newByProduct=[];foreach($prepared as $row)$newByProduct[$row['MaHang']]=$row;
             $products=array_unique(array_merge(array_keys($oldByProduct),array_keys($newByProduct)));sort($products,SORT_STRING);
-            foreach($products as $product){$oldQty=(float)($oldByProduct[$product]['SoLuongNhap']??0);$newQty=(float)($newByProduct[$product]['SoLuongNhap']??0);$warehouse=$newByProduct[$product]['MaKho']??$oldByProduct[$product]['MaKho'];$this->applyReceiptStockDelta($conn,$code,$header['NgayLap'],$warehouse,$product,$newQty-$oldQty);}
+            foreach($products as $product){$oldQty=(float)($oldByProduct[$product]['SoLuongNhap']??0)+(float)($oldByProduct[$product]['SlProm']??0);$newQty=(float)($newByProduct[$product]['SoLuongNhap']??0)+(float)($newByProduct[$product]['SlProm']??0);$warehouse=$newByProduct[$product]['MaKho']??$oldByProduct[$product]['MaKho'];$this->applyReceiptStockDelta($conn,$code,$header['NgayLap'],$warehouse,$product,$newQty-$oldQty);}
             $disc=(float)($headerInput['DiscAmt']??$header['DiscAmt']);$prom=(float)($headerInput['PromAmt']??$header['PromAmt']);$com=(float)($headerInput['ComAmt']??$header['ComAmt']);$tax=(float)($headerInput['TaxAmt']??$header['TaxAmt']);
             if(min($disc,$prom,$com,$tax)<0)throw new Exception('Discount, promotion and tax amounts cannot be negative.');
             $total=max(0,$totalGoods-$disc-$prom-$com+$tax);
@@ -239,8 +239,8 @@ class clsMPhieuNhap {
             foreach ($rows as &$row) {
                 if ($row['SoLuongNhap'] <= 0 || floor($row['SoLuongNhap']) != $row['SoLuongNhap']) throw new Exception('Số lượng nhập phải là số nguyên dương.');
                 if ($row['GiaNhap'] <= 0) throw new Exception('Giá nhập phải lớn hơn 0.');
-                if ($row['SlProm'] < 0 || $row['AmtProm'] < 0 || $row['TaxAmtDong'] < 0) {
-                    throw new Exception('Số lượng KM, tiền KM và tiền thuế không được âm.');
+                if ($row['SlProm'] < 0 || floor($row['SlProm']) != $row['SlProm'] || $row['AmtProm'] < 0 || $row['TaxAmtDong'] < 0) {
+                    throw new Exception('Số lượng KM phải là số nguyên không âm; tiền KM và tiền thuế không được âm.');
                 }
                 if (isset($seen[$row['MaHang']])) {
                     throw new Exception('Mặt hàng ' . $row['MaHang'] . ' bị trùng.');
@@ -306,6 +306,7 @@ class clsMPhieuNhap {
             $updateStock = $conn->prepare("INSERT INTO TonKho(MaKho,MaHang,SoLuongTon) VALUES(?,?,?) ON DUPLICATE KEY UPDATE SoLuongTon=SoLuongTon+VALUES(SoLuongTon),CapNhatLuc=CURRENT_TIMESTAMP");
             $insertLot = $conn->prepare("INSERT INTO LoHangNhap(MaKho,MaHang,MaPhieuNhap,NgayNhap,SoLuongNhap,SoLuongCon,Nguon) VALUES(?,?,?,?,?,?,'RECEIPT')");
             foreach ($rows as $row) {
+                $stockQty = (float)$row['SoLuongNhap'] + (float)$row['SlProm'];
                 $insertDetail->bind_param(
                     'ssddsdddd',
                     $code,
@@ -323,10 +324,10 @@ class clsMPhieuNhap {
                     'ssd',
                     $row['MaKho'],
                     $row['MaHang'],
-                    $row['SoLuongNhap']
+                    $stockQty
                 );
                 $updateStock->execute();
-                $insertLot->bind_param('ssssdd', $row['MaKho'], $row['MaHang'], $code, $today, $row['SoLuongNhap'], $row['SoLuongNhap']);
+                $insertLot->bind_param('ssssdd', $row['MaKho'], $row['MaHang'], $code, $today, $stockQty, $stockQty);
                 $insertLot->execute();
             }
             $insertDetail->close();
