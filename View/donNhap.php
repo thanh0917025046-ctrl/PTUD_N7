@@ -47,11 +47,7 @@ if (isset($_SESSION['purchase_requests'][$requestKey])) {
 ?>
 <?php if($error):?><div class="alert alert-error"><?=e($error)?></div><?php endif;?>
 <div class="hint">Đơn mới ở trạng thái Chờ nhận hàng. Thủ kho cập nhật tồn khi lập phiếu nhập cho số hàng thực nhận.</div>
-<?php
-$showPurchaseForm = ($_GET['mode'] ?? '') !== 'list' || $_SERVER['REQUEST_METHOD'] === 'POST';
-$isImmediatePayment = ($_POST['HinhThucThanhToan'] ?? '') === 'Trả ngay';
-$defaultImmediateDiscount = 0;
-?>
+<?php $showPurchaseForm = ($_GET['mode'] ?? '') !== 'list' || $_SERVER['REQUEST_METHOD'] === 'POST'; ?>
 <?php if ($showPurchaseForm): ?>
 <form method="post" id="frmPurchase"><input type="hidden" name="uc_action" value="save_purchase"><input type="hidden" name="RequestKey" value="<?=e($requestKey)?>">
 <div class="card"><div class="section-head"><div><h2>Thông tin đơn đặt nhập</h2></div></div>
@@ -82,8 +78,7 @@ $defaultImmediateDiscount = 0;
         <div class="purchase-rates">
             <div class="field">
                 <label for="dnDiscount">Chiết khấu (%)</label>
-                <input id="dnDiscount" name="ChietKhauPhanTram" type="number" min="0" max="100" step="0.01" required data-immediate-default="<?=$defaultImmediateDiscount?>" value="<?=e($isImmediatePayment ? ($_POST['ChietKhauPhanTram'] ?? $defaultImmediateDiscount) : 0)?>" <?=$isImmediatePayment ? '' : 'readonly'?>>
-                <small id="dnDiscountNote" <?=$isImmediatePayment ? 'hidden' : ''?>>Trả nợ và Ký gửi áp dụng chiết khấu dự kiến 0%.</small>
+                <input id="dnDiscount" name="ChietKhauPhanTram" type="number" min="0" max="100" step="0.01" required value="<?=e($_POST['ChietKhauPhanTram'] ?? 0)?>">
             </div>
             <div class="field">
                 <label for="dnTax">Thuế (%)</label>
