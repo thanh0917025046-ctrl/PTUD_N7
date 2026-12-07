@@ -181,6 +181,7 @@
     });
     payment.addEventListener('change', () => {
         discount.value = '0';
+        discount.readOnly = payment.value === 'Trả nợ';
         updateTotals();
     });
     discount.addEventListener('input', updateTotals);
@@ -196,5 +197,7 @@
     if (rows.length > 0) rows.forEach(addLine);
     else if (!submitted) addLine();
     updateCatalogStatus();
+    discount.readOnly = payment.value === 'Trả nợ';
+    if (discount.readOnly) discount.value = '0';
     updateTotals();
 })();
