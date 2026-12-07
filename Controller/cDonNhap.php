@@ -62,8 +62,8 @@ class clsCDonNhap {
         if (!in_array($data['HinhThucThanhToan'] ?? '', ['Trả ngay', 'Trả nợ', 'Ký gửi'], true)) {
             return ['ok' => false, 'message' => 'Hình thức thanh toán dự kiến không hợp lệ.'];
         }
-        if ($data['HinhThucThanhToan'] === 'Trả nợ' && (float)$data['ChietKhauPhanTram'] !== 0.0) {
-            return ['ok'=>false, 'message'=>'Thông tin đơn đặt nhập hàng không hợp lệ'];
+        if ($data['HinhThucThanhToan'] !== 'Trả ngay' && (float)$data['ChietKhauPhanTram'] !== 0.0) {
+            return ['ok'=>false, 'message'=>'Trả nợ và Ký gửi áp dụng chiết khấu dự kiến 0%.'];
         }
         return (new clsMDonNhap())->saveDon([
             'RequestKey' => $key,
